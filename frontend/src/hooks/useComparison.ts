@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
 import {
   comparePerformance,
@@ -25,7 +25,11 @@ export function useComparison(): ComparisonState {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Incremented on each run so late responses from superseded requests are ignored.
+  const operationId = useRef(0);
+
   const run = useCallback(async () => {
+    const current = ++operationId.current;
     setIsLoading(true);
     setError(null);
     try {
@@ -33,17 +37,28 @@ export function useComparison(): ComparisonState {
         rows: DEFAULT_MAZE_ROWS,
         cols: DEFAULT_MAZE_COLS,
       });
+      if (current !== operationId.current) {
+        return;
+      }
       const comparison = await comparePerformance({
         maze,
         algorithms: ALGORITHM_IDS,
         runs: 1,
       });
+      if (current !== operationId.current) {
+        return;
+      }
       setResponse(comparison);
     } catch (caught) {
+      if (current !== operationId.current) {
+        return;
+      }
       setResponse(null);
       setError(getErrorMessage(caught));
     } finally {
-      setIsLoading(false);
+      if (current === operationId.current) {
+        setIsLoading(false);
+      }
     }
   }, []);
 

@@ -82,9 +82,9 @@ requests; never commit directly to the other developer's branch.
 | 8 | Implement maze generation and reset controls | **Done** | Generate (11×11), Solve, Reset with loading/disabled states; request-id guard against stale responses |
 | 9 | Visualize visited cells and final path | **Done against mock** | Rendered from `SolveResponse` overlay with legend (yellow start, green destination/path, blue visited, red walls); real-backend visual verification still pending (backend ready) |
 | 10 | Build algorithm comparison page | **Done (initial, mock/empty state)** | Empty state + run action + results view; backend compare endpoint is now live; live UI verification pending |
-| 11 | Implement performance charts and comparison tables | **Done (presentation)** | `ComparisonTable` + dependency-free `PerformanceChart` for execution time, visited nodes, path length; static mock data clearly labelled; real-backend verification pending (backend ready) |
-| 12 | Integrate the documented API | **In progress / partial** | Single `services/api.ts` with Axios + mock switch + typed errors + contract types; live-mode client verified for all six endpoints including real solve/compare (temporary test removed after run); frontend pages/browser live integration still pending |
-| 13 | Implement frontend testing | **In progress** | Vitest/RTL infra + 26 tests pass, typecheck and build pass; live-mode UI/error tests and browser E2E still to add during integration |
+| 11 | Implement performance charts and comparison tables | **Done (presentation)** | `ComparisonTable` + dependency-free `PerformanceChart` for execution time, visited nodes, path length; live-mode `Fastest` badge added (hidden in mock mode); static mock data clearly labelled; browser check pending |
+| 12 | Integrate the documented API | **In progress / partial** | Single `services/api.ts` with Axios + mock switch + typed errors + contract types; zero drift verified against `backend/app/models/algorithm.py`; live-mode client verified for all six endpoints including real solve/compare and blocked/422 cases; browser UI verification still pending (B4/B5) |
+| 13 | Implement frontend testing | **In progress** | Added `api.live.test.ts` (8 tests, passing in `--environment node` with `api.test.ts` 13/13 = 21 passed), `SolverPage.live.test.tsx`, and `ComparisonPage.live.test.tsx`; typecheck and build pass. Full jsdom run on this machine blocked by Node `v22.12.0` vs `undici@8.14.1` (**B6**); browser E2E pending (**B4**) |
 
 **Do not implement pathfinding algorithms in TypeScript.** The mock adapter
 returns static fixtures only; no pathfinding code exists in `frontend/src`.
@@ -254,17 +254,16 @@ contract and no fabricated results.
 - [x] Comparison page with empty state, comparison table, execution-time chart,
       visited-nodes comparison, path-length comparison
 - [x] Mock API integration and clear mock-data labelling throughout UI
-- [x] Frontend tests (26 passing), TypeScript typecheck, production build
+- [x] Frontend tests (26 passing on Node 26.14.0 baseline), TypeScript typecheck, production build
 - [ ] Add frontend tests for live-mode error states and wall editing
-      *(recommended before/during integration)*
-- [ ] Review UI polish/accessibility after first joint review *(optional,
-      schedule with integration)*
+      *(written: `api.live.test.ts` [8/8 passing in Node env], `SolverPage.live.test.tsx`, `ComparisonPage.live.test.tsx`; typecheck/build pass; jsdom execution pending Node `>=22.22.2` / `24.15+` / `26.x` — see **B6**)*
+- [ ] Review UI polish/accessibility after first joint review *(added `useComparison` stale-response guard + live-only `Fastest` badge in `ComparisonTable`; full review still pending)*
 
 #### Milestone 2 shared review
 
 - [ ] Review backend pull request from `feature/backend` into `develop`
 - [ ] Review frontend pull request from `feature/frontend` into `develop`
-- [ ] Confirm no contract drift after implementation (run contract checklist)
+- [ ] Confirm no contract drift after implementation *(type/model check passed: `frontend/src/types/api.ts` matches `backend/app/models/algorithm.py`; joint sign-off pending)*
 
 > **Backend status:** BFS, DFS, Dijkstra, A\*, real solve/compare results, and
 > backend tests are implemented and verified. Frontend live-mode UI/browser
@@ -374,10 +373,9 @@ Meaza: UI + mock mode work is independent; live-mode UI/browser verification now
 | **B3** | Architecture and API contract have not yet been formally reviewed/accepted by both developers | Shared | Potential contract rework if either developer disagrees; keep changes documented | Schedule a short joint review; record any agreed changes in `docs/api-contract.md` and notify |
 | **B4** | Browser-level integration test not yet performed (service-level live calls to all six endpoints + backend/Vite startup checks verified; browser UI pending) | Shared | Live UI behaviours (badge, error display, wall editing) not yet observed in a real browser | Run both servers with `VITE_USE_MOCK_API=false`, exercise Solver/Comparison pages in browser |
 | **B5** | Wall editing is intentionally disabled in mock mode and not yet verified against a live solve endpoint | Meaza / Mahi | Click-to-toggle UX unproven end to end | Verify cell toggling + solve + reset in live mode; adjust tests |
-| **B6** | Environment is verified on Python 3.14.4 and Node 26.14.0; README targets Python 3.11+ | Shared | Different tool versions on another machine could behave differently | If another machine is used for demo/evaluation, run both test suites there and record the versions |
+| **B6** | Environment baseline is Python 3.14.4 / Node 26.14.0; this machine has Python 3.12.5 and Node `v22.12.0` | Shared | Backend `pytest` passes (108 passed), `npm run typecheck` and `npm run build` pass, and API tests pass in `--environment node`, **but** Vitest `jsdom@31.3.0` fails to boot on Node `v22.12.0` (`undici@8.14.1` requires `>=22.19.0`, `zlib.createZstdDecompress` is `undefined`) | Upgrade Node on this machine to `22.22.2+`, `24.15+`, or `26.x`, then re-run `npm test` to verify all jsdom test files (including `SolverPage.live.test.tsx` and `ComparisonPage.live.test.tsx`) |
 
-**No known failing tests at this time.** Backend: 108 passed (1 deprecation
-warning). Frontend: 26 passed, typecheck and build pass.
+**Known environment failure on this machine (B6):** Vitest `jsdom` pool cannot start under Node `v22.12.0` (upgrade Node to run the full 8-file suite). Backend: 108 passed (1 deprecation warning). Frontend: `typecheck` and `build` pass; `api.test.ts` + `api.live.test.ts` pass in `--environment node` (21/21).
 
 ### Environment & tooling notes (non-blocking)
 
@@ -416,6 +414,14 @@ warning). Frontend: 26 passed, typecheck and build pass.
 ## Change Log
 
 > Add newest entries at the top. Keep entries short, factual, and owned.
+
+### 2026-12-31 — Milestone 2/3 prep: Frontend live-mode tests, polish & backend verification (`feature/frontend`)
+
+- **[Meaza / Frontend]** Switched to `feature/frontend` (containing merged PR #1 `8085df1`), verified zero schema drift between `frontend/src/types/api.ts` and `backend/app/models/algorithm.py`.
+- **[Meaza / Frontend]** Added stale-response `operationId` guard to `frontend/src/hooks/useComparison.ts` and surfaced `fastest_algorithm` with a live-only `Fastest` badge in `ComparisonTable.tsx` / `ComparisonPage.tsx` (hidden in mock mode).
+- **[Meaza / Tests]** Added live-mode test suites: `services/api.live.test.ts` (8 tests — contract calls and `422`/`501`/`500`/timeout/network/generic error mapping), `pages/SolverPage.live.test.tsx` (4 tests — wall editing, start/end protection, unsolvable `found: false`, API errors + reset, init failure), and `pages/ComparisonPage.live.test.tsx` (3 tests — live metrics + `Fastest` badge, no-path formatting, compare/generate errors).
+- **[Verification]** Backend `pytest`: **108 passed** (1 warning) on Python 3.12.5; live Uvicorn probe passed for all 6 endpoints (including blocked/unsolvable solve, `runs: 3` compare, CORS preflight, and `422`). Frontend `npm run typecheck` and `npm run build` passed; `api.test.ts` + `api.live.test.ts` passed **21/21** in `--environment node`.
+- **[Open blockers]** Full `npm test` (jsdom) blocked on this machine by Node `v22.12.0` vs `undici@8.14.1`/`jsdom@31.3.0` (**B6**). Live browser check (**B4**, **B5**) could not run automatically because Chrome remote debugging (`DevToolsActivePort`) was unavailable; both dev servers stopped cleanly after attempt.
 
 ### 2026-12-31 — Milestone 2: Backend algorithms and real comparison
 
