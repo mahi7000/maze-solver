@@ -1,6 +1,7 @@
 # Maze Solver — API Contract
 
-**Status:** agreed foundation for independent development (Milestone 1).
+**Status:** implemented contract — all six endpoints are live and tested on the
+backend (algorithms and performance comparison implemented 2026-12-31).
 **Last updated:** 2026-12-31
 **Base URL (local):** `http://localhost:8000/api/v1`
 **Content type:** `application/json` for every request body and response body.
@@ -48,12 +49,12 @@ them in `backend/app/models/`.
 | `GET` | `/algorithms` | List supported algorithms + theoretical metadata | **Implemented** |
 | `POST` | `/maze/generate` | Generate a random perfect maze | **Implemented** |
 | `POST` | `/maze/validate` | Validate a maze payload and return cell statistics | **Implemented** |
-| `POST` | `/algorithms/solve` | Solve a maze with one algorithm | Route/schema ready; returns **501** until algorithms exist |
-| `POST` | `/performance/compare` | Run several algorithms on one maze and compare | Route/schema ready; returns **501** until algorithms exist |
+| `POST` | `/algorithms/solve` | Solve a maze with one algorithm | **Implemented** |
+| `POST` | `/performance/compare` | Run several algorithms on one maze and compare | **Implemented** |
 
-`501` responses are intentional during initialization: no pathfinding result
-or performance value is fabricated. The frontend uses mock mode until these
-endpoints return real data.
+All six endpoints are live on the backend. The frontend still defaults to mock
+mode until Meaza completes live-mode integration and verification; mock
+fixtures remain clearly labelled as illustrative and are not backend results.
 
 ---
 
@@ -91,7 +92,7 @@ Every non-2xx response has this envelope:
 | `405` | `method_not_allowed` | Route exists but HTTP method is wrong |
 | `422` | `validation_error` | Request body fails Pydantic/schema validation; `details` lists issues |
 | `500` | `internal_error` | Unexpected server error (details are logged, not leaked) |
-| `501` | `not_implemented` | Endpoint or selected algorithm is not implemented yet |
+| `501` | `not_implemented` | Reserved: maps any future `NotImplementedError` to this code; no current endpoint returns it |
 
 ### Validation `field` paths
 
@@ -122,16 +123,8 @@ Example `422` for an invalid solve request:
 }
 ```
 
-Example `501` for an algorithm that is not implemented yet:
-
-```json
-{
-  "error": {
-    "code": "not_implemented",
-    "message": "BFS is not implemented yet. The module interface is ready for Milestone 2."
-  }
-}
-```
+All six implemented endpoints return either a documented `200` response or a
+validation/HTTP error with this envelope; none currently return `501`.
 
 ---
 
@@ -365,8 +358,9 @@ ragged grids, non-binary cell values, out-of-bounds or wall endpoints, and
 
 ### 5.5 `POST /api/v1/algorithms/solve`
 
-Solves a maze with one algorithm. **Contract ready; currently returns `501`
-until Mahi implements the four algorithms.**
+Solves a maze with one algorithm. **Implemented.** All four algorithms
+(BFS, DFS, Dijkstra, A\*) run from scratch in `backend/app/algorithms/` and
+return the shared contract.
 
 **Request `SolveRequest`:**
 
@@ -391,7 +385,7 @@ until Mahi implements the four algorithms.**
 | `maze` | `MazeSpec` | Section 4.2 |
 | `algorithm` | `AlgorithmName` | One of `bfs`, `dfs`, `dijkstra`, `astar` |
 
-**Response `200` `SolveResponse` (when implemented)** — shape:
+**Response `200` `SolveResponse`:**
 
 | Field | Type | Definition |
 | --- | --- | --- |
@@ -403,25 +397,38 @@ until Mahi implements the four algorithms.**
 | `path_length` | integer >= 0 | See section 4.4 |
 | `execution_time_ms` | number >= 0 | See section 4.4 |
 
-All four algorithms must return exactly this contract. No numeric JSON example
-is shown here: the endpoint produces no result until the algorithms exist, and
-this contract deliberately avoids inventing timing values. A real,
-reproducible example will be added once measured results are available.
+All four algorithms return exactly this contract. Example response from a real
+BFS run on the request maze above (the path/visited/explored/path_length values
+are deterministic; `execution_time_ms` is measured per call and varies):
+
+```json
+{
+  "algorithm": "bfs",
+  "found": true,
+  "path": [[0, 0], [0, 1], [1, 1], [2, 1], [2, 2], [2, 3], [3, 3]],
+  "visited": [
+    [0, 0], [0, 1], [1, 1], [2, 1], [2, 2], [2, 0],
+    [2, 3], [3, 0], [1, 3], [3, 3], [0, 3]
+  ],
+  "explored_nodes": 10,
+  "path_length": 6,
+  "execution_time_ms": 0.03017900007762364
+}
+```
 
 **Errors:**
 
 | Status | Code | When |
 | --- | --- | --- |
 | `422` | `validation_error` | Invalid maze, unknown algorithm, missing field |
-| `501` | `not_implemented` | Selected algorithm is still a stub (current behaviour for all four) |
 
 ---
 
 ### 5.6 `POST /api/v1/performance/compare`
 
 Runs the selected algorithms on the same maze and returns one `SolveResponse`
-per algorithm. **Contract ready; currently returns `501` until the algorithms
-and comparison service are implemented.**
+per algorithm. **Implemented.** Each algorithm runs `runs` times on a fresh
+copy of the maze grid and reports its measured mean execution time.
 
 **Request `CompareRequest`:**
 
@@ -448,7 +455,7 @@ and comparison service are implemented.**
 | `algorithms` | `AlgorithmName[]` or omitted | all four, in order `bfs, dfs, dijkstra, astar` | If provided: non-empty and no duplicates; returned in request order |
 | `runs` | integer | `1` | `1 <= runs <= 10`; number of timed runs per algorithm |
 
-**Response `200` `CompareResponse` (when implemented)** — shape:
+**Response `200` `CompareResponse`:**
 
 | Field | Type | Definition |
 | --- | --- | --- |
@@ -456,7 +463,7 @@ and comparison service are implemented.**
 | `results` | `SolveResponse[]` | One entry per selected algorithm, in request order |
 | `fastest_algorithm` | `AlgorithmName \| null` | Algorithm with the lowest `execution_time_ms`; ties go to the first algorithm in request order |
 
-Planned timing semantics:
+Timing semantics (implemented):
 
 - Each of the `runs` runs executes the algorithm freshly on the same maze.
 - `execution_time_ms` in `results[i]` is the **mean** of the `runs` measured
@@ -465,15 +472,15 @@ Planned timing semantics:
   `path_length`) are deterministic algorithm outputs and are identical across
   runs for the same maze.
 - A fresh copy of the grid is passed to each call; algorithms must not mutate
-  the input grid.
-- No value is cached or invented; results are computed by real runs.
+  the input grid. Copying happens before timing starts.
+- No value is cached or invented; results are computed by real runs. Timing
+  varies between machines and runs and is not reproducible to the last digit.
 
 **Errors:**
 
 | Status | Code | When |
 | --- | --- | --- |
 | `422` | `validation_error` | Invalid maze, empty/duplicate/unknown algorithms, `runs` outside 1..10 |
-| `501` | `not_implemented` | Algorithms or comparison service still unimplemented (current behaviour) |
 
 ---
 
@@ -485,16 +492,17 @@ Planned timing semantics:
 | Algorithm catalog | Working, static theoretical metadata |
 | Maze generation | Working, randomized depth-first carving, seedable |
 | Maze validation | Working, strict schema + statistics |
-| Algorithm functions (`bfs`, `dfs`, `dijkstra`, `astar`) | Raise `NotImplementedError` (stubs with signatures + complexity docs) |
-| `POST /algorithms/solve` | Accepts valid request, then `501 not_implemented` via the stub |
-| `POST /performance/compare` | Accepts valid request, then `501 not_implemented` via the service stub |
-| Performance values | None produced yet; do not report any as measured |
+| Algorithm functions (`bfs`, `dfs`, `dijkstra`, `astar`) | Implemented from scratch with standard library only; unit-tested |
+| `POST /algorithms/solve` | Returns real `SolveResponse` with measured `execution_time_ms` |
+| `POST /performance/compare` | Returns real per-algorithm results with mean measured time over `runs` |
+| Performance values | Produced only by actual timed runs; no caching or hard-coded values in the backend |
 
 ## 7. Frontend mock behaviour (development only)
 
 When `VITE_USE_MOCK_API` is not `"false"`, `frontend/src/services/api.ts`
 resolves the same function signatures against static fixtures in
-`frontend/src/services/mockData.ts`:
+`frontend/src/services/mockData.ts`. Mock mode remains the frontend default
+until Meaza integrates and verifies the live endpoints in the UI:
 
 - Mock generators always return one fixed 11 × 11 sample maze with loops.
 - Mock solve results are precomputed constants embedded as data; no pathfinding

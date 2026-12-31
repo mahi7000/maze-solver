@@ -2,10 +2,10 @@
 
 FastAPI backend for the AASTU SWENG5012 **Maze Solver** project. Owned by **Mahi**.
 
-The backend validates and generates mazes, exposes metadata for four pathfinding
-algorithms, and defines the shared solve/performance contract. The four
-pathfinding algorithms are **not implemented yet** (Milestone 2); their modules
-contain the interface, docstrings, and complexity notes only.
+The backend validates and generates mazes, implements four pathfinding
+algorithms from scratch (BFS, DFS, Dijkstra, A*), solves mazes, and measures
+real algorithm performance across repeated runs. All six API endpoints are
+implemented and tested.
 
 ## Stack
 
@@ -49,9 +49,14 @@ uvicorn app.main:app --reload --port 8000
 pytest
 ```
 
+Verified baseline: **108 passed**, 1 Starlette `httpx` deprecation warning.
 The suite covers health/OpenAPI/CORS/error envelopes, maze validation,
-deterministic maze generation + connectivity, the algorithm catalog, endpoint
-contracts, and that algorithm stubs return `501 not_implemented`.
+deterministic maze generation + connectivity, the algorithm catalog, pure
+algorithm tests (validity, shortest paths, DFS suboptimality, no-path,
+determinism, no grid mutation, start == end, generated mazes), real solve
+responses, comparison endpoint contracts and validation errors, and
+performance-service semantics (mean over runs, request-order tie-break, fresh
+grid copy per run).
 
 ## Layout
 
@@ -74,15 +79,15 @@ backend/
 │   │   └── algorithm.py         # algorithm enum, solve/compare models, catalog
 │   ├── algorithms/              # pure Python, no FastAPI/Pydantic imports
 │   │   ├── base.py              # AlgorithmResult, Coordinate, DIRECTIONS
-│   │   ├── bfs.py               # stub
-│   │   ├── dfs.py               # stub
-│   │   ├── dijkstra.py          # stub
-│   │   └── astar.py             # stub + manhattan_distance()
+│   │   ├── bfs.py               # BFS: deque frontier, optimal on unweighted grid
+│   │   ├── dfs.py               # DFS: explicit stack, not optimal
+│   │   ├── dijkstra.py          # Dijkstra: heapq, distances + closed set
+│   │   └── astar.py             # A*: heapq + Manhattan heuristic
 │   ├── services/
 │   │   ├── maze_service.py      # maze generation + validation statistics
-│   │   └── performance_service.py  # comparison stub (raises 501)
+│   │   └── performance_service.py  # comparison: mean timed runs, tie-break
 │   └── utils/                   # reserved for small shared helpers
-├── tests/
+├── tests/                       # pathfinding, algorithms API, performance, maze, health
 ├── requirements.txt
 ├── pytest.ini
 ├── .env.example
@@ -97,8 +102,8 @@ backend/
 | GET | `/api/v1/algorithms` | Implemented (static theoretical metadata) |
 | POST | `/api/v1/maze/generate` | Implemented (randomized DFS carving) |
 | POST | `/api/v1/maze/validate` | Implemented |
-| POST | `/api/v1/algorithms/solve` | Route + contract ready; returns `501` until algorithms exist |
-| POST | `/api/v1/performance/compare` | Route + contract ready; returns `501` until algorithms/perf service exist |
+| POST | `/api/v1/algorithms/solve` | Implemented (all four algorithms; measured `execution_time_ms`) |
+| POST | `/api/v1/performance/compare` | Implemented (fresh grid copy per run; mean measured time over `runs`) |
 
 The full request/response contract lives in
 [`../docs/api-contract.md`](../docs/api-contract.md).
@@ -132,20 +137,29 @@ All non-2xx responses use the same shape:
 ```
 
 - `422` validation failures include `details` with `{field, message, type}`.
-- Calling an algorithm stub raises `NotImplementedError`, which the app
-  converts to `501 {"error": {"code": "not_implemented", ...}}`.
+- The `501 not_implemented` handler is reserved for future unimplemented
+  features; no current endpoint raises it.
 
-## Notes for Milestone 2 (Mahi)
+## Algorithm and timing notes
 
-1. Implement `bfs`, `dfs`, `dijkstra`, `astar` in `app/algorithms/*.py` using
-   only the standard library. They must return `AlgorithmResult` and must not
-   import FastAPI/Pydantic or mutate the input grid.
-2. The `POST /algorithms/solve` route already wraps the algorithm call with
-   `time.perf_counter()` and builds `SolveResponse`; it will start returning
-   results as soon as the functions stop raising `NotImplementedError`.
-3. Implement `performance_service.compare_algorithms` using the documented
-   semantics (mean over `runs`, ties by request order) and actual timing only.
-4. Add algorithm unit tests and real live comparison tests; do not hard-code
-   performance values anywhere in the backend.
-5. Update `docs/algorithm-design.md` and `docs/api-contract.md` if any interface
-   changes, then notify Meaza before dependent frontend changes.
+- All four algorithms are pure functions `(grid, start, end) -> AlgorithmResult`
+  in `app/algorithms/*.py`, using only the standard library. They do not import
+  FastAPI/Pydantic, do not mutate the input grid, and expand neighbours in the
+  canonical order up, right, down, left.
+- The solve route times only the algorithm call with `time.perf_counter()` and
+  returns the shared `SolveResponse` contract.
+- The comparison service copies the grid before timing each run, runs each
+  selected algorithm `runs` times, reports the mean in `execution_time_ms`, and
+  chooses `fastest_algorithm` by lowest mean time with ties going to request
+  order. No timing value is cached or hard-coded.
+- For experimental measurements, see `docs/algorithm-design.md` section 7. Note
+  that generated perfect mazes have a unique simple path, so path-length
+  differences for DFS require loopy/open benchmark grids.
+
+## Status and handoff
+
+Backend Milestone 2 work is complete: algorithms, real solve/compare results,
+tests, and docs are updated on `feature/backend`. Next steps belong to Meaza
+and shared integration: switch the frontend to live mode, verify overlays and
+wall editing against real results in a browser, and update frontend tests/docs
+(including the stale `501` note in `frontend/README.md`).

@@ -1,4 +1,4 @@
-"""Tests for algorithm catalog, solve/compare contracts and stubs."""
+"""Tests for the algorithm catalog, solve endpoint and registry helpers."""
 
 import pytest
 from fastapi.testclient import TestClient
@@ -8,6 +8,15 @@ from app.algorithms.base import AlgorithmResult
 from app.models.algorithm import AlgorithmName
 
 ALGORITHM_IDS = ["bfs", "dfs", "dijkstra", "astar"]
+SOLVE_RESPONSE_KEYS = {
+    "algorithm",
+    "found",
+    "path",
+    "visited",
+    "explored_nodes",
+    "path_length",
+    "execution_time_ms",
+}
 
 
 class TestAlgorithmCatalog:
@@ -47,7 +56,7 @@ class TestAlgorithmCatalog:
 
 class TestSolveEndpoint:
     @pytest.mark.parametrize("algorithm", ALGORITHM_IDS)
-    def test_unimplemented_algorithm_returns_501(
+    def test_returns_shared_contract_for_every_algorithm(
         self, client: TestClient, maze_payload: dict, algorithm: str
     ) -> None:
         response = client.post(
@@ -55,11 +64,61 @@ class TestSolveEndpoint:
             json={"maze": maze_payload, "algorithm": algorithm},
         )
 
-        assert response.status_code == 501
+        assert response.status_code == 200
         body = response.json()
-        assert body["error"]["code"] == "not_implemented"
-        assert "not implemented" in body["error"]["message"].lower()
-        assert "details" not in body["error"]
+        assert set(body) == SOLVE_RESPONSE_KEYS
+        assert body["algorithm"] == algorithm
+        assert body["found"] is True
+        assert body["path"][0] == maze_payload["start"]
+        assert body["path"][-1] == maze_payload["end"]
+        assert body["path_length"] == len(body["path"]) - 1 == 6
+        assert body["visited"][0] == maze_payload["start"]
+        assert body["explored_nodes"] >= 1
+        assert body["explored_nodes"] <= len(body["visited"])
+        assert body["execution_time_ms"] >= 0
+
+    @pytest.mark.parametrize("algorithm", ALGORITHM_IDS)
+    def test_reports_no_path_honestly(
+        self, client: TestClient, algorithm: str
+    ) -> None:
+        maze = {
+            "grid": [[0, 1, 0], [0, 1, 0], [0, 1, 0]],
+            "start": [0, 0],
+            "end": [0, 2],
+        }
+
+        response = client.post(
+            "/api/v1/algorithms/solve",
+            json={"maze": maze, "algorithm": algorithm},
+        )
+
+        assert response.status_code == 200
+        body = response.json()
+        assert body["found"] is False
+        assert body["path"] == []
+        assert body["path_length"] == 0
+        assert body["explored_nodes"] >= 1
+        assert body["visited"][0] == [0, 0]
+        assert [0, 2] not in body["visited"]
+
+    def test_solves_a_generated_maze(
+        self, client: TestClient
+    ) -> None:
+        maze = client.post(
+            "/api/v1/maze/generate", json={"rows": 21, "cols": 21, "seed": 9}
+        ).json()
+
+        response = client.post(
+            "/api/v1/algorithms/solve",
+            json={"maze": maze, "algorithm": "astar"},
+        )
+
+        assert response.status_code == 200
+        body = response.json()
+        assert body["found"] is True
+        assert body["path"][0] == [0, 0]
+        assert body["path"][-1] == [20, 20]
+        assert body["path_length"] == len(body["path"]) - 1
 
     def test_invalid_maze_returns_422(
         self, client: TestClient, maze_payload: dict
@@ -100,52 +159,7 @@ class TestSolveEndpoint:
         )
 
 
-class TestCompareEndpoint:
-    def test_compare_returns_501(
-        self, client: TestClient, maze_payload: dict
-    ) -> None:
-        response = client.post(
-            "/api/v1/performance/compare",
-            json={"maze": maze_payload, "algorithms": ALGORITHM_IDS, "runs": 3},
-        )
-
-        assert response.status_code == 501
-        body = response.json()
-        assert body["error"]["code"] == "not_implemented"
-        assert "not implemented" in body["error"]["message"].lower()
-
-    def test_compare_defaults_are_accepted(
-        self, client: TestClient, maze_payload: dict
-    ) -> None:
-        response = client.post(
-            "/api/v1/performance/compare", json={"maze": maze_payload}
-        )
-
-        assert response.status_code == 501
-
-    @pytest.mark.parametrize(
-        "mutation",
-        [
-            {"runs": 0},
-            {"runs": 11},
-            {"algorithms": []},
-            {"algorithms": ["bfs", "bfs"]},
-            {"algorithms": ["bfs", "unknown"]},
-        ],
-    )
-    def test_invalid_compare_options_return_422(
-        self, client: TestClient, maze_payload: dict, mutation: dict
-    ) -> None:
-        response = client.post(
-            "/api/v1/performance/compare",
-            json={"maze": maze_payload, **mutation},
-        )
-
-        assert response.status_code == 422
-        assert response.json()["error"]["code"] == "validation_error"
-
-
-class TestAlgorithmStubs:
+class TestRegistryAndHelpers:
     def test_registry_matches_algorithm_enum(self) -> None:
         assert set(ALGORITHM_REGISTRY) == {name.value for name in AlgorithmName}
         assert ALGORITHM_REGISTRY == {
@@ -154,12 +168,6 @@ class TestAlgorithmStubs:
             "dijkstra": dijkstra.dijkstra,
             "astar": astar.astar,
         }
-
-    @pytest.mark.parametrize("algorithm", ALGORITHM_IDS)
-    def test_algorithm_stub_raises_not_implemented(self, algorithm: str) -> None:
-        grid = [[0, 0], [0, 0]]
-        with pytest.raises(NotImplementedError):
-            ALGORITHM_REGISTRY[algorithm](grid, (0, 0), (1, 1))
 
     @pytest.mark.parametrize(
         ("a", "b", "expected"),

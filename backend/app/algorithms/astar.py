@@ -1,17 +1,19 @@
 """A* search module with the Manhattan-distance heuristic.
 
-Status: initialization stub (interface only). Implementation is owned by Mahi
-and planned for Milestone 2.
-
-Planned implementation
-----------------------
+Implementation
+--------------
 - Frontier: min-priority queue (``heapq``) of ``(f, g, counter, node)`` where
-  ``f(n) = g(n) + h(n)``. The counter breaks ties deterministically.
+  ``f(n) = g(n) + h(n)``. Lower ``g`` is preferred among equal ``f``, and the
+  counter breaks remaining ties deterministically.
 - Cost so far: ``dict[Coordinate, int]`` (``g`` values), initially 0 for start.
 - Heuristic: ``manhattan_distance(node, end)``, admissible and consistent on a
   4-neighbour grid because each move changes the Manhattan distance by at most 1.
+- Closed set: consistent heuristic means a node's ``g`` value is final when
+  popped, so each node is expanded at most once.
 - Parent pointers for path reconstruction.
-- Expand neighbours in the canonical ``DIRECTIONS`` order (up, right, down, left).
+- Neighbours are expanded in the canonical ``DIRECTIONS`` order
+  (up, right, down, left).
+- The search stops when the goal is popped and expanded.
 
 Complexity (V = number of grid cells, E = adjacency edges; E <= 4V)
 -------------------------------------------------------------------
@@ -28,7 +30,15 @@ Properties
   heuristic, which Manhattan distance is on a uniform 4-neighbour grid).
 """
 
-from app.algorithms.base import AlgorithmResult, Coordinate, Grid
+import heapq
+
+from app.algorithms.base import (
+    DIRECTIONS,
+    WALKABLE,
+    AlgorithmResult,
+    Coordinate,
+    Grid,
+)
 
 ALGORITHM_NAME = "astar"
 HEURISTIC_NAME = "manhattan"
@@ -53,10 +63,78 @@ def astar(grid: Grid, start: Coordinate, end: Coordinate) -> AlgorithmResult:
 
     Returns:
         An :class:`AlgorithmResult` using the shared contract.
-
-    Raises:
-        NotImplementedError: Until the algorithm is implemented in Milestone 2.
     """
-    raise NotImplementedError(
-        "A* is not implemented yet. The module interface is ready for Milestone 2."
+    rows = len(grid)
+    cols = len(grid[0])
+
+    g_scores: dict[Coordinate, int] = {start: 0}
+    parent: dict[Coordinate, Coordinate | None] = {start: None}
+    seen: set[Coordinate] = {start}
+    visited: list[Coordinate] = [start]
+    closed: set[Coordinate] = set()
+    heap: list[tuple[int, int, int, Coordinate]] = [
+        (manhattan_distance(start, end), 0, 0, start)
+    ]
+    counter = 1
+    explored_nodes = 0
+    found = False
+
+    while heap:
+        _, _, _, node = heapq.heappop(heap)
+        if node in closed:
+            continue
+
+        closed.add(node)
+        explored_nodes += 1
+
+        if node == end:
+            found = True
+            break
+
+        current_g = g_scores[node]
+        row, col = node
+        for d_row, d_col in DIRECTIONS:
+            next_row, next_col = row + d_row, col + d_col
+            if not (0 <= next_row < rows and 0 <= next_col < cols):
+                continue
+            if grid[next_row][next_col] != WALKABLE:
+                continue
+
+            neighbour = (next_row, next_col)
+            tentative_g = current_g + 1
+            previous_g = g_scores.get(neighbour)
+            if previous_g is not None and tentative_g >= previous_g:
+                continue
+
+            g_scores[neighbour] = tentative_g
+            parent[neighbour] = node
+            if neighbour not in seen:
+                seen.add(neighbour)
+                visited.append(neighbour)
+            heapq.heappush(
+                heap,
+                (
+                    tentative_g + manhattan_distance(neighbour, end),
+                    tentative_g,
+                    counter,
+                    neighbour,
+                ),
+            )
+            counter += 1
+
+    path: list[Coordinate] = []
+    if found:
+        current: Coordinate | None = end
+        while current is not None:
+            path.append(current)
+            current = parent[current]
+        path.reverse()
+
+    return AlgorithmResult(
+        algorithm=ALGORITHM_NAME,
+        found=found,
+        path=path,
+        visited=visited,
+        explored_nodes=explored_nodes,
+        path_length=len(path) - 1 if found else 0,
     )

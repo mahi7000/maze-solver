@@ -2,7 +2,8 @@
 
 **Course:** AASTU SWENG5012 — Advanced Algorithms and Problem Solving
 **Team:** Mahi (backend & algorithms) · Meaza (frontend & visualization)
-**Status:** Milestone 1 foundation, 2026-12-31
+**Status:** backend pathfinding + comparison implemented (2026-12-31); frontend
+runs on mock mode pending live integration by Meaza.
 
 ---
 
@@ -71,7 +72,7 @@ in TypeScript. No over-engineering.
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
-### Request flow: solve (intended end state)
+### Request flow: solve
 
 1. `SolverPage` state lives in `useMazeSolver`; clicking **Solve maze** calls
    `solveMaze({ maze, algorithm })` from `services/api.ts`.
@@ -80,24 +81,27 @@ in TypeScript. No over-engineering.
    becomes a `422` error envelope.
 4. `algorithms.py` looks up the pure function in `ALGORITHM_REGISTRY`, times
    only the call with `time.perf_counter()`, and converts `AlgorithmResult`
-   into `SolveResponse`.
+   into `SolveResponse`. The four implementations live in
+   `app/algorithms/{bfs,dfs,dijkstra,astar}.py` and return real results.
 5. `MazeGrid` receives `result` as a prop and paints visited cells and the
    final path. It does not know how the result was computed.
 
-In the current initialization phase, steps 1–3 work (with mock data by
-default), while step 4 returns `501 not_implemented` and the UI shows that
-backend message in its status card.
+Steps 1–4 are live on the backend and verified via HTTP and the frontend API
+client in live mode. The frontend defaults to mock mode until Meaza integrates
+and browser-tests the live path.
 
-### Request flow: comparison (intended end state)
+### Request flow: comparison
 
 1. `ComparisonPage` calls `useComparison.run()`, which first calls
    `generateMaze()` and then `comparePerformance({ maze, algorithms, runs })`.
 2. Backend `performance_service.compare_algorithms` runs each selected
    algorithm `runs` times on fresh copies of the grid, averages wall-clock
-   time, and returns one shared-contract result per algorithm.
+   time, and returns one shared-contract result per algorithm; ties go to
+   request order.
 3. `ComparisonTable` and three `PerformanceChart` components render the
-   response. Until the backend is ready, mock mode returns labelled sample
-   fixtures; live mode currently surfaces the documented `501` message.
+   response. The backend now returns real measured comparison responses; mock
+   mode in the frontend still returns clearly labelled sample fixtures until
+   Meaza completes live verification.
 
 ---
 
@@ -185,20 +189,29 @@ It produces a connected, acyclic (perfect) maze with start `(0,0)` and end
 ### Error handling
 
 - `RequestValidationError` → `422 validation_error` with field-level details.
-- `NotImplementedError` (raised by algorithm/service stubs) → `501
-  not_implemented`; this is how unfinished endpoints behave honestly.
+- `NotImplementedError` → `501 not_implemented`; the handler is reserved for
+  future unimplemented features, and no current endpoint raises it.
 - `StarletteHTTPException` → status-specific code (`not_found`,
   `method_not_allowed`, ...).
 - Any unexpected exception → `500 internal_error` (logged; no internals leaked).
 - CORS preflight/response headers are handled by FastAPI's `CORSMiddleware`
   using `CORS_ORIGINS`.
 
-### Algorithm execution boundary
+### Algorithm execution boundary and comparison
 
 The solve route looks up the function in `ALGORITHM_REGISTRY`, times only the
 function call with `perf_counter`, then builds `SolveResponse` from the
-`AlgorithmResult` dataclass. When Mahi replaces the stubs, the route, schema,
-contract, and frontend need no structural change.
+`AlgorithmResult` dataclass. BFS, DFS, Dijkstra, and A* are implemented in
+pure standard-library Python with no FastAPI/Pydantic imports and no grid
+mutation; the route, schema, and frontend contract stayed unchanged.
+
+`performance_service.compare_algorithms` follows the same boundary: for each
+selected algorithm and each of `runs` iterations it copies the grid before
+starting the timer, runs the pure function, accumulates wall-clock time, and
+reports the mean in `execution_time_ms`. Deterministic output fields come
+from the same runs; `fastest_algorithm` is chosen by lowest mean time with
+request-order tie-breaking. See `docs/algorithm-design.md` for the algorithms
+and `docs/api-contract.md` for the exact semantics.
 
 ---
 
@@ -295,9 +308,9 @@ by git.
 
 | Area | Tooling | Current coverage | Planned |
 | --- | --- | --- | --- |
-| Backend | pytest + FastAPI TestClient | 61 tests: health, Swagger/OpenAPI route registration, CORS preflight/simple, error envelopes, maze validate (valid + 12 invalid cases), maze generate (shape, connectivity/perfect-tree invariant, seed determinism, validation), algorithm catalog, solve/compare 501 + 422 paths, stubs, Manhattan heuristic | Algorithm correctness tests per module (shortest path, no path, loops, invalid start/end, no input mutation), compare semantics, real timing tests |
-| Frontend | Vitest + Testing Library + jsdom | 26 tests: mock API contract/service (13), routing/navigation (4), solver flow (3), comparison flow (2), MazeGrid rendering/overlay/interaction (4) | Live-mode error-state coverage, additional grid interaction tests, optional browser E2E during integration |
-| Manual/integration | Live servers | Verified: backend uvicorn + Swagger + health; Vite dev server; Tailwind build; CORS preflight; frontend API client in live mode (health, catalog, generate, validate, 501 and 422 error mapping) against running uvicorn | Full browser integration once solve/compare return real data |
+| Backend | pytest + FastAPI TestClient | **108 tests**: health, Swagger/OpenAPI route registration, CORS preflight/simple, error envelopes, maze validate (valid + 12 invalid cases), maze generate (shape, connectivity/perfect-tree invariant, seed determinism, validation), algorithm catalog, pure algorithm tests for all four (path validity, optimality on loopy/generated mazes, DFS suboptimality, no-path, adjacent, start==end, determinism, no mutation, canonical discovery order), real solve responses, compare defaults/order/runs/no-path/422, performance service mean/tie-break/fresh-copy tests, Manhattan heuristic, `AlgorithmResult` defaults | Broader benchmark suite and experimental result collection in Milestone 4; live browser checks after frontend integration |
+| Frontend | Vitest + Testing Library + jsdom | 26 tests (unchanged): mock API contract/service (13), routing/navigation (4), solver flow (3), comparison flow (2), MazeGrid rendering/overlay/interaction (4) | Live-mode error-state coverage, additional grid interaction tests, optional browser E2E during integration |
+| Manual/integration | Live servers | Verified: backend uvicorn + Swagger + health; Vite dev server; Tailwind build; CORS preflight; frontend API client in live mode against running uvicorn for all six endpoints (health, catalog, generate, validate, real solve for all four algorithms, real compare) and error mapping; live solve/compare verified with `curl` | Full browser integration once Meaza switches frontend live mode; Milestone 4 experiments |
 
 Frontend tests never require the backend. Backend tests never require Node or
 the frontend.
@@ -322,12 +335,15 @@ same foundation commit.
 
 ## 10. Evolution plan
 
-1. **Mahi:** implement BFS/DFS/Dijkstra/A* stubs → solve returns real results →
-   implement `performance_service.compare_algorithms` → tests + real timing
-   semantics → notify Meaza that live endpoints are ready.
-2. **Meaza:** keep mock mode for standalone UI work; in live mode verify
-   overlays and stats against real results, validate wall editing, test error
-   states (including `501` during transition), and improve tests.
-3. **Shared:** integration in browser, collect actual experimental results,
-   compare algorithms, complete report/slides/five-minute demo. Contract
-   changes always follow the checklist in `docs/api-contract.md` section 8.
+1. **Mahi (done):** BFS/DFS/Dijkstra/A* implemented from scratch; solve
+   returns real results; `performance_service.compare_algorithms` implemented
+   with mean-over-runs timing and request-order tie-break; backend unit,
+   endpoint, and performance tests added (108 passing) and live endpoints
+   verified. Handoff to Meaza is ready.
+2. **Meaza (next):** keep mock mode for standalone UI work; switch to live
+   mode, verify overlays and stats against real results, validate wall editing
+   end-to-end, add live-mode error-state tests, and update frontend docs/tests.
+3. **Shared:** review contract/docs and backend PR, browser integration,
+   collect actual experimental results in Milestone 4, compare algorithms,
+   complete report/slides/five-minute demo. Contract changes always follow the
+   checklist in `docs/api-contract.md` section 8.

@@ -18,10 +18,6 @@ router = APIRouter()
             "model": ErrorResponse,
             "description": "The maze or comparison options are invalid.",
         },
-        501: {
-            "model": ErrorResponse,
-            "description": "Comparison is not implemented until the algorithms exist.",
-        },
     },
 )
 def compare_performance(request: CompareRequest) -> CompareResponse:
