@@ -1,18 +1,16 @@
 """Dijkstra's shortest-path algorithm module.
 
-Status: initialization stub (interface only). Implementation is owned by Mahi
-and planned for Milestone 2.
-
-Planned implementation
-----------------------
+Implementation
+--------------
 - All traversable steps cost 1 (uniform grid), so Dijkstra generalises BFS.
 - Frontier: min-priority queue (``heapq``) keyed by ``(distance, counter, node)``;
   the counter keeps heap ordering deterministic when distances tie.
-- Distances: ``dict[Coordinate, int]`` initialised to 0 for start and infinity
-  for all other cells.
-- Visited/expanded set to skip stale heap entries.
+- Distances: ``dict[Coordinate, int]`` holding the best known cost from start.
+- Closed set to skip stale heap entries and avoid expanding a node twice.
 - Parent pointers for path reconstruction.
-- Expand neighbours in the canonical ``DIRECTIONS`` order (up, right, down, left).
+- Neighbours are expanded in the canonical ``DIRECTIONS`` order
+  (up, right, down, left).
+- The search stops when the goal is popped and expanded.
 
 Complexity (V = number of grid cells, E = adjacency edges; E <= 4V)
 -------------------------------------------------------------------
@@ -28,7 +26,15 @@ Properties
 - On this unweighted four-neighbour grid it returns shortest paths in edges.
 """
 
-from app.algorithms.base import AlgorithmResult, Coordinate, Grid
+import heapq
+
+from app.algorithms.base import (
+    DIRECTIONS,
+    WALKABLE,
+    AlgorithmResult,
+    Coordinate,
+    Grid,
+)
 
 ALGORITHM_NAME = "dijkstra"
 
@@ -43,10 +49,68 @@ def dijkstra(grid: Grid, start: Coordinate, end: Coordinate) -> AlgorithmResult:
 
     Returns:
         An :class:`AlgorithmResult` using the shared contract.
-
-    Raises:
-        NotImplementedError: Until the algorithm is implemented in Milestone 2.
     """
-    raise NotImplementedError(
-        "Dijkstra is not implemented yet. The module interface is ready for Milestone 2."
+    rows = len(grid)
+    cols = len(grid[0])
+
+    distances: dict[Coordinate, int] = {start: 0}
+    parent: dict[Coordinate, Coordinate | None] = {start: None}
+    seen: set[Coordinate] = {start}
+    visited: list[Coordinate] = [start]
+    closed: set[Coordinate] = set()
+    heap: list[tuple[int, int, Coordinate]] = [(0, 0, start)]
+    counter = 1
+    explored_nodes = 0
+    found = False
+
+    while heap:
+        _, _, node = heapq.heappop(heap)
+        if node in closed:
+            continue
+
+        closed.add(node)
+        explored_nodes += 1
+
+        if node == end:
+            found = True
+            break
+
+        current_distance = distances[node]
+        row, col = node
+        for d_row, d_col in DIRECTIONS:
+            next_row, next_col = row + d_row, col + d_col
+            if not (0 <= next_row < rows and 0 <= next_col < cols):
+                continue
+            if grid[next_row][next_col] != WALKABLE:
+                continue
+
+            neighbour = (next_row, next_col)
+            new_distance = current_distance + 1
+            previous_distance = distances.get(neighbour)
+            if previous_distance is not None and new_distance >= previous_distance:
+                continue
+
+            distances[neighbour] = new_distance
+            parent[neighbour] = node
+            if neighbour not in seen:
+                seen.add(neighbour)
+                visited.append(neighbour)
+            heapq.heappush(heap, (new_distance, counter, neighbour))
+            counter += 1
+
+    path: list[Coordinate] = []
+    if found:
+        current: Coordinate | None = end
+        while current is not None:
+            path.append(current)
+            current = parent[current]
+        path.reverse()
+
+    return AlgorithmResult(
+        algorithm=ALGORITHM_NAME,
+        found=found,
+        path=path,
+        visited=visited,
+        explored_nodes=explored_nodes,
+        path_length=len(path) - 1 if found else 0,
     )

@@ -34,10 +34,6 @@ def list_algorithms() -> AlgorithmsResponse:
             "model": ErrorResponse,
             "description": "The maze or algorithm is invalid.",
         },
-        501: {
-            "model": ErrorResponse,
-            "description": "The selected algorithm is not implemented yet.",
-        },
     },
 )
 def solve_maze(request: SolveRequest) -> SolveResponse:

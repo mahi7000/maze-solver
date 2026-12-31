@@ -2,15 +2,15 @@
 
 **Course:** AASTU SWENG5012 — Advanced Algorithms and Problem Solving
 **Owner:** Mahi (backend & algorithms)
-**Status:** interface and design finalized in Milestone 1; algorithms are
-**stubs** and will be implemented from scratch in Milestone 2.
+**Status:** all four algorithms and the performance comparison service
+implemented from scratch and tested (backend Milestone 2 complete).
 **Last updated:** 2026-12-31
 
 This document defines the algorithm interfaces, the shared data structures,
-the planned procedures, and the theoretical complexity expectations. It does
-**not** contain measured results. Actual experimental results will be collected
-in Milestone 4 and recorded separately, with the machine/environment details
-and the exact methodology used.
+the implemented procedures, and the theoretical complexity expectations. It
+does **not** contain measured results. Actual experimental results will be
+collected in Milestone 4 and recorded separately, with the
+machine/environment details and the exact methodology used.
 
 ---
 
@@ -207,6 +207,9 @@ The theoretical strings exposed by `GET /api/v1/algorithms` match this table.
      - Compute neighbour; skip if invalid, wall, or already `seen`.
      - Mark seen immediately when pushed, append to `visited`, set
        `parent[neighbour] = node`, push neighbour.
+   - Because neighbours are pushed in reverse canonical order, the next node
+     popped from the top of the stack is the first valid neighbour in
+     canonical order (up, right, down, left).
 3. Rebuild path from `parent` pointers if found; otherwise `found=False`,
    `path=[]`, `path_length=0`.
 
@@ -372,17 +375,21 @@ sample, but mock fixtures are not experimental data).
 5. Compare observed trends against the expected complexities and explain
    anomalies (for example, heap overhead on small grids or A\* tie-breaking).
 
-**No performance numbers are recorded in this document yet** — none have been
-measured because the algorithms are not implemented. Frontend mock timings are
-illustrative placeholders and must not be cited as results.
+**No performance numbers are recorded in this document yet** — the algorithms
+and real timing service are now implemented, but the systematic benchmark
+suite has not been run. Frontend mock timings are illustrative placeholders and
+must not be cited as results. A single solve response contains a real measured
+`execution_time_ms` for that run; it is not a controlled comparison result.
 
 ---
 
-## 8. Test plan (Milestone 2)
+## 8. Test plan and implemented tests (Milestone 2)
 
-Tests are owned by Mahi under `backend/tests/` and must not rely on FastAPI
-where a pure function test is possible (a few endpoint tests still verify the
-wiring).
+Tests are owned by Mahi under `backend/tests/` and do not rely on FastAPI
+where a pure function test is possible (endpoint tests verify the wiring).
+The implemented unit tests in `backend/tests/test_pathfinding.py` cover the
+properties below; `backend/tests/test_algorithms.py` and
+`backend/tests/test_performance.py` cover the API and comparison semantics.
 
 For each algorithm:
 - **Path validity:** consecutive cells in `path` are adjacent, start/end
@@ -404,13 +411,23 @@ For each algorithm:
 - **Defensive `start == end`** (direct call only; API rejects it): found path
   `[start]`, length 0.
 
-Current initialization tests already cover:
-- the shared `AlgorithmResult` defaults;
-- `manhattan_distance` values;
-- each stub raising `NotImplementedError`;
-- registry keys matching `AlgorithmName`;
-- `POST /algorithms/solve` returning `501 not_implemented` for all four
-  algorithms and `422` for invalid input.
+Implemented test coverage includes:
+- shared `AlgorithmResult` defaults, `manhattan_distance`, registry keys
+  matching `AlgorithmName`;
+- valid paths, simple paths, walkable cells, adjacency, and contract fields
+  for all four algorithms;
+- shortest-path optimality for BFS, Dijkstra, and A\* (including a loopy grid
+  where DFS returns a longer path and generated perfect mazes across seeds);
+- no-path, adjacent start/end, defensive `start == end`, determinism, and no
+  input-grid mutation;
+- canonical discovery order checks;
+- `POST /algorithms/solve` real responses for all four algorithms, no-path
+  responses, invalid maze/algorithm/missing-field `422` errors;
+- `POST /performance/compare` default and requested algorithm order, `runs`,
+  deterministic outputs matching single solve, no-path comparisons, invalid
+  options/maze `422` errors;
+- performance service tests for the mean over runs, request-order tie-break,
+  fresh grid copy per run, and deterministic non-timing fields.
 
 ---
 
@@ -419,14 +436,16 @@ Current initialization tests already cover:
 | Module | Status | Notes |
 | --- | --- | --- |
 | `app/algorithms/base.py` | Implemented | `AlgorithmResult`, `Coordinate`, `Grid`, `DIRECTIONS`, `AlgorithmFunction` |
-| `app/algorithms/bfs.py` | Stub | Signature, docstring, complexity; raises `NotImplementedError` |
-| `app/algorithms/dfs.py` | Stub | Signature, docstring, complexity; raises `NotImplementedError` |
-| `app/algorithms/dijkstra.py` | Stub | Signature, docstring, complexity; raises `NotImplementedError` |
-| `app/algorithms/astar.py` | Stub + heuristic | `manhattan_distance` implemented; `astar` raises `NotImplementedError` |
+| `app/algorithms/bfs.py` | Implemented | FIFO `deque`, discovery-order visited list, parent pointers; optimal on unweighted grid |
+| `app/algorithms/dfs.py` | Implemented | Explicit LIFO stack, reverse-push canonical order, visited set and parent pointers |
+| `app/algorithms/dijkstra.py` | Implemented | `heapq` with deterministic counter, lazy deletion via closed set, distance map |
+| `app/algorithms/astar.py` | Implemented | `heapq` with `(f, g, counter, node)`, Manhattan heuristic, g-scores, closed set |
 | `app/algorithms/__init__.py` | Implemented | `ALGORITHM_REGISTRY` mapping ids to functions |
-| Solve route timing wrapper | Implemented | Times only the registry call; returns 501 while stubs raise |
-| `performance_service.compare_algorithms` | Stub | Raises `NotImplementedError` → 501 |
-| `POST /performance/compare` | Contract ready | 501 until algorithms + service exist |
+| Solve route timing wrapper | Implemented | Times only the registry call; returns real solve responses |
+| `performance_service.compare_algorithms` | Implemented | Fresh grid copy per run, mean wall-clock time over `runs`, request-order tie-break |
+| `POST /performance/compare` | Implemented | Returns one `SolveResponse` per algorithm with measured mean times |
 
-When Mahi implements the algorithms, update this status table, add the tests
-above, and notify Meaza that live solve/compare can be integrated.
+Backend test suite: **108 passed** (`pytest`). Live endpoint verification on
+the canonical 4 × 4 maze returned `found=true`, `path_length=6` for all four
+algorithms, with `execution_time_ms` measured per call. The frontend still
+defaults to mock mode; live frontend integration is Meaza's next step.

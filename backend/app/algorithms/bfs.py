@@ -1,14 +1,14 @@
 """Breadth-First Search (BFS) pathfinding module.
 
-Status: initialization stub (interface only). Implementation is owned by Mahi
-and planned for Milestone 2.
-
-Planned implementation
-----------------------
+Implementation
+--------------
 - Frontier: FIFO queue implemented with ``collections.deque``.
-- Visited tracking: visited set or boolean matrix; mark a node when enqueued.
-- Parent pointers: ``dict[Coordinate, Coordinate]`` for path reconstruction.
-- Expand neighbours in the canonical ``DIRECTIONS`` order (up, right, down, left).
+- Visited tracking: set of discovered nodes; a node is marked when enqueued.
+- Parent pointers: ``dict[Coordinate, Coordinate | None]`` for path
+  reconstruction.
+- Neighbours are expanded in the canonical ``DIRECTIONS`` order
+  (up, right, down, left).
+- The search stops when the goal is removed from the queue and expanded.
 
 Complexity (V = number of grid cells, E = adjacency edges; E <= 4V)
 -------------------------------------------------------------------
@@ -18,12 +18,20 @@ Complexity (V = number of grid cells, E = adjacency edges; E <= 4V)
 
 Properties
 ----------
-- Complete on finite grids.
-- Optimal for unweighted graphs: the first time the goal is dequeued/discovered
-  it is reached along a shortest path in number of edges.
+- Complete on finite grids with an explicit visited set.
+- Optimal for unweighted graphs: nodes are expanded in non-decreasing order of
+  edge distance from start, so the goal is reached along a shortest path.
 """
 
-from app.algorithms.base import AlgorithmResult, Coordinate, Grid
+from collections import deque
+
+from app.algorithms.base import (
+    DIRECTIONS,
+    WALKABLE,
+    AlgorithmResult,
+    Coordinate,
+    Grid,
+)
 
 ALGORITHM_NAME = "bfs"
 
@@ -38,10 +46,55 @@ def bfs(grid: Grid, start: Coordinate, end: Coordinate) -> AlgorithmResult:
 
     Returns:
         An :class:`AlgorithmResult` using the shared contract.
-
-    Raises:
-        NotImplementedError: Until the algorithm is implemented in Milestone 2.
     """
-    raise NotImplementedError(
-        "BFS is not implemented yet. The module interface is ready for Milestone 2."
+    rows = len(grid)
+    cols = len(grid[0])
+
+    queue: deque[Coordinate] = deque([start])
+    seen: set[Coordinate] = {start}
+    parent: dict[Coordinate, Coordinate | None] = {start: None}
+    visited: list[Coordinate] = [start]
+    explored_nodes = 0
+    found = False
+
+    while queue:
+        node = queue.popleft()
+        explored_nodes += 1
+
+        if node == end:
+            found = True
+            break
+
+        row, col = node
+        for d_row, d_col in DIRECTIONS:
+            next_row, next_col = row + d_row, col + d_col
+            if not (0 <= next_row < rows and 0 <= next_col < cols):
+                continue
+            if grid[next_row][next_col] != WALKABLE:
+                continue
+
+            neighbour = (next_row, next_col)
+            if neighbour in seen:
+                continue
+
+            seen.add(neighbour)
+            visited.append(neighbour)
+            parent[neighbour] = node
+            queue.append(neighbour)
+
+    path: list[Coordinate] = []
+    if found:
+        current: Coordinate | None = end
+        while current is not None:
+            path.append(current)
+            current = parent[current]
+        path.reverse()
+
+    return AlgorithmResult(
+        algorithm=ALGORITHM_NAME,
+        found=found,
+        path=path,
+        visited=visited,
+        explored_nodes=explored_nodes,
+        path_length=len(path) - 1 if found else 0,
     )

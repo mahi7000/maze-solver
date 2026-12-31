@@ -9,12 +9,14 @@ Maze Solver generates and validates mazes, visualizes search, and compares four
 classical pathfinding algorithms — **BFS, DFS, Dijkstra, and A\*** — implemented
 from scratch in Python.
 
-> **Project status — Milestone 1 (Initialization) complete.**
+> **Project status — backend Milestone 2 complete; frontend live integration pending.**
 > The backend foundation, API contract, frontend pages, mock API, tests, and
-> documentation are in place. The four pathfinding algorithms are intentionally
-> **not implemented yet** (Milestone 2); `POST /api/v1/algorithms/solve` and
-> `POST /api/v1/performance/compare` currently return `501 not_implemented`.
-> The frontend runs independently on clearly labelled static mock data. See
+> documentation are in place. The four pathfinding algorithms (BFS, DFS,
+> Dijkstra, A\*) and real performance comparison are implemented from scratch
+> and tested; all six API endpoints are live (`POST /api/v1/algorithms/solve`
+> and `POST /api/v1/performance/compare` return real measured results). The
+> frontend still defaults to clearly labelled static mock data until Meaza
+> completes live-mode integration and browser verification. See
 > [`PROGRESS.md`](PROGRESS.md) for the full task board.
 
 ---
@@ -62,10 +64,10 @@ maze-solver/
 │   │   ├── api/routes/           # health.py, maze.py, algorithms.py, performance.py
 │   │   ├── core/                 # config.py, errors.py
 │   │   ├── models/               # common.py, maze.py, algorithm.py
-│   │   ├── algorithms/           # base.py + bfs.py, dfs.py, dijkstra.py, astar.py (stubs)
+│   │   ├── algorithms/           # base.py + bfs.py, dfs.py, dijkstra.py, astar.py
 │   │   ├── services/             # maze_service.py, performance_service.py
 │   │   └── utils/
-│   ├── tests/                    # 61 tests
+│   ├── tests/                    # 108 tests
 │   ├── requirements.txt
 │   ├── pytest.ini
 │   ├── .env.example
@@ -137,9 +139,11 @@ VITE_USE_MOCK_API=false
 VITE_API_BASE_URL=http://localhost:8000/api/v1
 ```
 
-In live mode, `health`, `algorithms`, `maze/generate`, and `maze/validate`
-work today. `algorithms/solve` and `performance/compare` return `501` until
-the algorithms exist; the UI displays that message in its status panel.
+All six backend endpoints are implemented, so live mode can call real solve
+and comparison results (verified through the frontend API client and live
+HTTP). The frontend still defaults to mock mode, and its live-mode UI
+integration / browser verification is Meaza's next step. Mock timings remain
+illustrative placeholders and are labelled as such.
 
 ---
 
@@ -153,10 +157,15 @@ source .venv/bin/activate
 pytest
 ```
 
-Verified baseline: **61 passed**. Tests cover health/OpenAPI/CORS/error
-envelopes, maze validation (valid + invalid cases), deterministic generation
-and connectivity/perfect-tree invariants, the algorithm catalog, solve/compare
-`501` paths, validation errors, algorithm stubs, and the Manhattan heuristic.
+Verified baseline: **108 passed**, 1 Starlette `httpx` deprecation warning.
+Tests cover health/OpenAPI/CORS/error envelopes, maze validation (valid +
+invalid cases), deterministic generation and connectivity/perfect-tree
+invariants, the algorithm catalog, pure algorithm behavior for all four
+algorithms (valid paths, optimality, DFS suboptimality, no-path, adjacent,
+`start == end`, determinism, no grid mutation, generated mazes), real solve
+responses and validation errors, comparison endpoint contracts/validation,
+and performance service semantics (mean over runs, request-order tie-break,
+fresh grid copy per run).
 
 ### Frontend
 
@@ -184,8 +193,8 @@ definitions are in [`docs/api-contract.md`](docs/api-contract.md).
 | `GET` | `/api/v1/algorithms` | Implemented | Four algorithms with theoretical metadata |
 | `POST` | `/api/v1/maze/generate` | Implemented | Random perfect maze (odd dimensions 5..101, optional seed) |
 | `POST` | `/api/v1/maze/validate` | Implemented | Validate `MazeSpec`; return cell statistics |
-| `POST` | `/api/v1/algorithms/solve` | Returns `501` | Uniform solve contract; blocked on algorithm implementation |
-| `POST` | `/api/v1/performance/compare` | Returns `501` | Uniform comparison contract; blocked on algorithms |
+| `POST` | `/api/v1/algorithms/solve` | Implemented | Solve with one of four algorithms; returns measured `execution_time_ms` |
+| `POST` | `/api/v1/performance/compare` | Implemented | Run selected algorithms on one maze; mean measured time over `runs` |
 
 Maze representation:
 
@@ -217,9 +226,10 @@ Every error uses one envelope:
 }
 ```
 
-No performance values are produced or reported by the backend until the
-algorithms exist and are actually timed. Frontend mock timings are illustrative
-placeholders and are labelled as such.
+Backend performance values are produced only by actual timed runs (no caching
+or hard-coded timings in the backend). Frontend mock timings are illustrative
+placeholders and are labelled as such; experimental results are still to be
+collected systematically in Milestone 4.
 
 ---
 
@@ -275,16 +285,17 @@ tests with notification to the other developer.
 
 ## Remaining work at a glance
 
-1. **Mahi (Milestone 2):** implement BFS, DFS, Dijkstra, A\* from scratch;
-   add algorithm tests; implement `performance_service.compare_algorithms`;
-   verify real results replace the `501` responses.
-2. **Meaza (integration):** switch to live mode once solve/compare work,
-   verify visualization and wall editing against real results, add error-state
-   tests.
-3. **Shared (Milestones 3–5):** browser integration testing, collect actual
-   experimental results across maze configurations, compare performance,
-   complete report, slides, screenshots, five-minute demonstration, and final
-   submission.
+1. **Mahi (backend Milestone 2 — complete):** BFS, DFS, Dijkstra, A\*
+   implemented from scratch; real solve/compare results; algorithm and
+   performance tests; docs updated. Handoff to Meaza is ready.
+2. **Meaza (integration — next):** switch to live mode, verify visualization
+   and wall editing against real results in a browser, add live-mode
+   error-state tests, and update frontend docs (including the stale `501`
+   note in `frontend/README.md`).
+3. **Shared (Milestones 3–5):** joint contract/docs review, browser
+   integration testing, collect actual experimental results across maze
+   configurations, compare performance, complete report, slides, screenshots,
+   five-minute demonstration, and final submission.
 
 Full task-level detail, dependencies, and blockers are tracked in
 [`PROGRESS.md`](PROGRESS.md).
