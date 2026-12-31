@@ -1,0 +1,448 @@
+# Maze Solver — Project Progress
+
+> Single source of truth for project progress. Update after meaningful changes.
+> Never mark unfinished work as completed. Do not overwrite the other
+> developer's progress. Record blockers and dependencies as they appear.
+
+**Last updated:** 2026-12-31
+**Current phase:** Milestone 1 (Initialization) complete — Milestone 2 not yet
+started for pathfinding algorithms.
+
+---
+
+## Project Overview
+
+| Item | Value |
+| --- | --- |
+| Project title | **Maze Solver** |
+| University | Addis Ababa Science and Technology University (AASTU) |
+| Course | **SWENG5012 — Advanced Algorithms and Problem Solving** |
+| Team members | **Mahi** — backend & algorithms · **Meaza** — frontend & visualization |
+| Repository | Monorepo with independent `backend/` and `frontend/` applications |
+| Backend stack | Python 3.11+ (verified on 3.14.4), FastAPI 0.170.9, Uvicorn 0.58.0, Pydantic 2.14.4, pydantic-settings 2.16.4, pytest 9.2.0, httpx 0.29.0 |
+| Frontend stack | React 19.3.1, Vite 8.4.6, TypeScript 7.1.2, Tailwind CSS 4.3.5 (`@tailwindcss/vite`), React Router 7.18.8, Axios 1.23.0, Lucide React 1.98.0, Vitest 5.1.2, Testing Library, jsdom |
+| Scope constraints | No databases, auth, Docker, Redis; no external pathfinding libraries; no pathfinding in TypeScript |
+| Current branch | `develop` (shared integration) |
+
+### Branch ownership
+
+| Branch | Owner | Purpose |
+| --- | --- | --- |
+| `develop` | Shared integration | Integration branch; foundation commit lives here |
+| `feature/backend` | Mahi | Backend, algorithm, and backend test work |
+| `feature/frontend` | Meaza | Frontend, visualization, and frontend test work |
+
+Rules: work only on your own feature branch; merge into `develop` through pull
+requests; never commit directly to the other developer's branch.
+
+### Checkbox legend
+
+- `[x]` completed and verified
+- `[ ]` not started or still in progress (status notes explain which)
+- **Owner** tags: `(Mahi)`, `(Meaza)`, `(Shared)`
+- **Depends on** tags point to other tasks or blocker IDs (`B1`…`B6`)
+
+---
+
+## Developer Ownership
+
+### Mahi — Backend and Algorithms (`backend/`)
+
+| # | Responsibility | Status | Notes |
+| --- | --- | --- | --- |
+| 1 | Set up FastAPI | **Done** | `app/main.py` `create_app()`, versioned router, OpenAPI/Swagger |
+| 2 | Configure CORS, API versioning, error handling | **Done** | `CORS_ORIGINS` setting; `/api/v1` prefix; consistent `{"error": {...}}` envelope tested |
+| 3 | Define Pydantic models | **Done** | `models/common.py`, `models/maze.py`, `models/algorithm.py` |
+| 4 | Implement maze representation and validation | **Done** | `MazeSpec` invariants; `POST /maze/validate`; tests cover valid maze, 12 invalid cases, and a missing field |
+| 5 | Implement random maze generation | **Done** | Randomized DFS carving → perfect maze; `POST /maze/generate`; seedable; connectivity/tree tests |
+| 6 | Implement BFS from scratch | **Not started** | Stub only: signature, docstring, complexity in `algorithms/bfs.py`; raises `NotImplementedError` |
+| 7 | Implement DFS from scratch | **Not started** | Stub only in `algorithms/dfs.py` |
+| 8 | Implement Dijkstra from scratch | **Not started** | Stub only in `algorithms/dijkstra.py` |
+| 9 | Implement A\* from scratch | **Not started** | Stub in `algorithms/astar.py`; `manhattan_distance` helper already implemented and tested |
+| 10 | Implement algorithm execution endpoints | **In progress / blocked (B1)** | `POST /algorithms/solve` route, timing wrapper, schema, and error path are wired; returns `501 not_implemented` until the four functions exist |
+| 11 | Implement performance measurement | **In progress / blocked (B1)** | `POST /performance/compare` route + request/response schema + validation exist; service stub raises `NotImplementedError` → `501`; no measured values yet |
+| 12 | Write backend tests | **In progress** | Pytest infrastructure + 61 foundation tests pass; algorithm correctness tests and real performance tests still to add |
+| 13 | Document algorithm design and complexity | **Done (initial design)** | `docs/algorithm-design.md` has interfaces, data structures, planned procedures, complexity analysis, test and measurement plans; final experimental analysis is shared Milestone 4 work |
+
+**Do not use external pathfinding libraries.** (No such dependency exists.)
+
+### Meaza — Frontend and Visualization (`frontend/`)
+
+| # | Responsibility | Status | Notes |
+| --- | --- | --- | --- |
+| 1 | Set up React, Vite, TypeScript | **Done** | Vite 8 + React 19 + TS 7; `npm run dev`, `npm run build`, `npm run typecheck` verified |
+| 2 | Configure Tailwind CSS 4 | **Done** | Official `@tailwindcss/vite` plugin; `@import "tailwindcss"` + `@theme`; compiled CSS verified in production build |
+| 3 | Configure React Router | **Done** | `BrowserRouter` + testable `AppRoutes`; routes `/`, `/solver`, `/comparison`; unknown → `/`; header nav |
+| 4 | Build landing page | **Done** | Project title, description, AASTU/course badge, 4 algorithm cards, team, CTAs |
+| 5 | Build maze solver page | **Done (initial)** | Grid card, algorithm/control sidebar, status + stats panel; live data blocked by B1 |
+| 6 | Build interactive maze grid | **Done (initial)** | Presentation-only `MazeGrid` with cell labels; click-to-toggle callback wired in live mode; disabled in mock mode to avoid mismatched static fixtures. End-to-end live check pending B1 |
+| 7 | Implement algorithm selection controls | **Done** | Accessible radio-group `AlgorithmSelector` with labels/taglines |
+| 8 | Implement maze generation and reset controls | **Done** | Generate (11×11), Solve, Reset with loading/disabled states; request-id guard against stale responses |
+| 9 | Visualize visited cells and final path | **Done against mock** | Rendered from `SolveResponse` overlay with legend (yellow start, green destination/path, blue visited, red walls); real-backend verification pending (B1) |
+| 10 | Build algorithm comparison page | **Done (initial, mock/empty state)** | Empty state + run action + results view; live compare blocked (B2) |
+| 11 | Implement performance charts and comparison tables | **Done (presentation)** | `ComparisonTable` + dependency-free `PerformanceChart` for execution time, visited nodes, path length; static mock data clearly labelled; real data blocked (B1/B2) |
+| 12 | Integrate the documented API | **In progress / partial** | Single `services/api.ts` with Axios + mock switch + typed errors + contract types; live mode verified for health/catalog/generate/validate and 501/422 mapping; solve/compare real integration blocked (B1/B2) |
+| 13 | Implement frontend testing | **In progress** | Vitest/RTL infra + 26 tests pass, typecheck and build pass; live-mode error/ui tests and browser E2E still to add during integration |
+
+**Do not implement pathfinding algorithms in TypeScript.** The mock adapter
+returns static fixtures only; no pathfinding code exists in `frontend/src`.
+
+### Shared Responsibilities
+
+| # | Responsibility | Status | Notes |
+| --- | --- | --- | --- |
+| 1 | Review architecture and API contract | **Drafted, joint review pending** | `docs/architecture.md`, `docs/api-contract.md`, `docs/algorithm-design.md` exist; both developers still need to review/approve (`[ ]` below) |
+| 2 | Integrate frontend and backend | **Foundation done, full integration pending** | CORS, env-configurable base URL, health call from API client, mock switch, and live error mapping verified; solve/compare integration blocked by B1/B2 |
+| 3 | Test the complete application | **Not started** | Backend and frontend test suites pass independently; full browser E2E after algorithms exist |
+| 4 | Collect actual experimental results | **Not started** | Depends on Milestone 2 algorithms + comparison service; mock values are **not** results |
+| 5 | Compare algorithm performance | **Not started** | Depends on actual results |
+| 6 | Prepare academic report | **Not started** | Depends on evaluation results, screenshots, and final integration |
+| 7 | Prepare presentation slides | **Not started** | Depends on report/results |
+| 8 | Prepare five-minute demonstration | **Not started** | Depends on working integrated app + slides |
+
+---
+
+## Milestones
+
+### Milestone 1: Initialization
+
+**Goal:** clean, modular, independently runnable foundation with documented
+contract and no fabricated results.
+
+#### Repository setup (Shared)
+
+- [x] Inspect existing repository and preserve existing work (repository had no
+      commits or project files, only an `origin` remote)
+- [x] Create monorepo structure with `backend/`, `frontend/`, and `docs/`
+- [x] Add root `.gitignore` (Python, Node, env files, build artifacts, logs)
+- [x] Add root `README.md` (overview, stack, setup, run, testing, API summary)
+- [x] Add `PROGRESS.md` as single source of truth
+- [x] Create Git branches `develop`, `feature/backend`, `feature/frontend`
+      (all start from the foundation commit; working branch left on `develop`)
+
+#### Backend foundation (Mahi)
+
+- [x] FastAPI app factory with title, version, OpenAPI, Swagger UI, ReDoc
+- [x] API v1 router aggregation (`app/api/routes/__init__.py`)
+- [x] CORS middleware driven by `CORS_ORIGINS` setting
+- [x] Environment-driven configuration (`app/core/config.py`,
+      `.env.example`, defaults work without `.env`)
+- [x] Consistent JSON error envelope (`app/core/errors.py`) for 404, 405, 422,
+      500, 501
+- [x] Pydantic models for health/errors, maze, and algorithm contracts
+- [x] Route modules: `health.py`, `maze.py`, `algorithms.py`, `performance.py`
+- [x] `POST /api/v1/maze/generate` implemented (randomized DFS carving,
+      odd dimensions 5..101, optional seed) and tested
+- [x] `POST /api/v1/maze/validate` implemented and tested
+- [x] `GET /api/v1/algorithms` implemented with theoretical metadata only
+- [x] Algorithm module structure and function signatures (`base.py`, `bfs.py`,
+      `dfs.py`, `dijkstra.py`, `astar.py`); **no pathfinding algorithm
+      implemented yet** — all four raise `NotImplementedError`
+- [x] `POST /api/v1/algorithms/solve` accepts requests and returns `501
+      not_implemented` via stubs; timing wrapper already in place (excludes
+      parsing/validation/serialization)
+- [x] `POST /api/v1/performance/compare` accepts requests and returns `501
+      not_implemented` via service stub
+- [x] Pytest infrastructure (`pytest.ini`, `tests/conftest.py`, fixtures)
+- [x] Backend README
+
+#### Frontend foundation (Meaza)
+
+- [x] React + Vite + TypeScript project configuration with strict typecheck
+- [x] Tailwind CSS 4 configured via `@tailwindcss/vite`; production CSS
+      utilities verified in build output
+- [x] React Router configured with shared `AppLayout` (header, nav, footer,
+      API status badge)
+- [x] Home page (`HomePage.tsx`)
+- [x] Solver page (`SolverPage.tsx`) with grid, algorithm selector, generate /
+      solve / reset controls, indicators, legend, status and performance panel
+- [x] Comparison page (`ComparisonPage.tsx`) with empty state, table, and
+      execution-time / visited / path-length charts
+- [x] Mock API adapter (`services/mockApi.ts` + `mockData.ts`) with clearly
+      labelled static fixtures and no pathfinding code
+- [x] Centralized API service (`services/api.ts`) with Axios, configurable base
+      URL (`VITE_API_BASE_URL`), mock switch (`VITE_USE_MOCK_API`), typed
+      `ApiError` mapping
+- [x] TypeScript API types mirroring `docs/api-contract.md`
+- [x] Hooks: `useMazeSolver`, `useComparison`, `useBackendHealth`
+- [x] Vitest + Testing Library + jsdom infrastructure (`test/setup.ts`,
+      `vite.config.ts`)
+- [x] Frontend README
+
+#### API contract and documentation (Shared, drafted in initialization)
+
+- [x] `docs/api-contract.md`: all six endpoints, request/response schemas,
+      metric definitions, error envelope and codes, current implementation
+      status, mock disclosure, contract change checklist
+- [x] Backend models/routes/tests and frontend `types/api.ts` match the
+      documented contract
+- [x] `docs/architecture.md`: system diagram, layers, ownership, loose-coupling
+      guarantees, configuration, testing strategy, Git workflow
+- [x] `docs/algorithm-design.md`: interfaces, data structures, planned
+      procedures, complexity expectations, fairness, test and measurement plans
+- [ ] Both developers have reviewed and accepted the architecture and API
+      contract (`Shared`; human review pending — see **B3**)
+
+#### Initialization verification (Shared, verified during initialization)
+
+- [x] Backend starts with Uvicorn; `GET /api/v1/health` returns 200
+- [x] Swagger UI `/docs` and OpenAPI `/openapi.json` return 200; all six routes
+      registered
+- [x] Backend test suite: **61 passed** (`pytest`)
+- [x] Frontend dev server starts with Vite and serves the app (`npm run dev`)
+- [x] Frontend test suite: **26 passed** (`npm test`)
+- [x] TypeScript checks pass (`npm run typecheck`)
+- [x] Production build succeeds with compiled Tailwind CSS (`npm run build`)
+- [x] CORS preflight from `http://localhost:5173` returns 200 with
+      `access-control-allow-origin`; unknown origin not allowed (backend test)
+- [x] Frontend API client in live mode (`VITE_USE_MOCK_API=false`) successfully
+      called a running backend for health, algorithm catalog, maze generate,
+      maze validate, and correctly mapped `501` and `422` error envelopes
+- [x] Mock API mode works without any backend running
+- [x] Independent startup of both applications confirmed
+
+---
+
+### Milestone 2: Independent Development
+
+#### Mahi — backend & algorithms
+
+- [x] Maze representation and validation implemented + tested *(completed
+      during initialization so `/maze/validate` is usable)*
+- [x] Random maze generation implemented + tested *(completed during
+      initialization; not a pathfinding algorithm)*
+- [ ] BFS implemented from scratch in `app/algorithms/bfs.py` using queue,
+      visited set, parent pointers; returns `AlgorithmResult`
+- [ ] DFS implemented from scratch in `app/algorithms/dfs.py` using stack,
+      visited set, parent pointers; returns `AlgorithmResult`
+- [ ] Dijkstra implemented from scratch in `app/algorithms/dijkstra.py` using
+      `heapq`, distance map, parent pointers; returns `AlgorithmResult`
+- [ ] A\* implemented from scratch in `app/algorithms/astar.py` using `heapq`
+      + Manhattan heuristic, g-scores, parent pointers; returns `AlgorithmResult`
+- [ ] `POST /api/v1/algorithms/solve` returns real results instead of `501`
+      for all four algorithms *(depends on the four items above; **B1**)*
+- [ ] `performance_service.compare_algorithms` implemented with real timing
+      (mean over `runs`, request-order tie-break) *(depends on algorithms;
+      **B2**)*
+- [ ] Backend algorithm unit tests added (path validity, optimality, no-path,
+      determinism, no grid mutation, start==end edge case — see
+      `docs/algorithm-design.md` section 8)
+- [ ] Backend performance/comparison tests added (real measured output shape,
+      runs semantics, validation errors)
+- [ ] All backend tests pass after implementation
+- [ ] Notify Meaza when live solve/compare endpoints are available
+
+#### Meaza — frontend & visualization
+
+- [x] Home page with project description, team, navigation, start button
+- [x] Solver page with grid, algorithm selector, generate/solve/reset controls,
+      status panel, stats
+- [x] Maze grid visualization: walls, start, destination, visited cells, final
+      path, legend, responsive layout
+- [x] Interactive wall toggling wired through `MazeGrid`/`useMazeSolver`
+      (enabled only in live API mode; mock mode keeps the fixed fixture)
+- [x] Comparison page with empty state, comparison table, execution-time chart,
+      visited-nodes comparison, path-length comparison
+- [x] Mock API integration and clear mock-data labelling throughout UI
+- [x] Frontend tests (26 passing), TypeScript typecheck, production build
+- [ ] Add frontend tests for live-mode error states and wall editing
+      *(recommended before/during integration)*
+- [ ] Review UI polish/accessibility after first joint review *(optional,
+      schedule with integration)*
+
+#### Milestone 2 shared review
+
+- [ ] Review backend pull request from `feature/backend` into `develop`
+- [ ] Review frontend pull request from `feature/frontend` into `develop`
+- [ ] Confirm no contract drift after implementation (run contract checklist)
+
+> **Note:** No pathfinding algorithm is implemented yet. Do not mark algorithm
+> tasks complete until code, tests, and real endpoint responses exist.
+
+---
+
+### Milestone 3: Integration
+
+- [x] Backend CORS configured and verified (tests + live preflight)
+- [x] Frontend API base URL configurable via `VITE_API_BASE_URL`
+- [x] Frontend can call backend health endpoint through `services/api.ts`
+      (verified live against Uvicorn; layout badge shows API connected/offline)
+- [x] Centralized API communication in `frontend/src/services/api.ts`
+- [x] Mock API available for independent frontend development
+- [x] Live-mode API error mapping verified (`501 not_implemented`, `422
+      validation_error`, network failure handling in service)
+- [ ] Connect solver page to real `POST /algorithms/solve` results
+      *(depends on **B1**)*
+- [ ] Connect comparison page to real `POST /performance/compare` results
+      *(depends on **B1**, **B2**)*
+- [ ] Verify visited/path visualization against real backend results
+      *(depends on **B1**)*
+- [ ] Verify wall editing end-to-end in live mode with real solve
+      *(depends on **B1**; see **B5**)*
+- [ ] Test API communication in a real browser session (beyond service-level
+      live verification) *(depends on **B1**; see **B4**)*
+- [ ] Fix integration problems found
+- [ ] Both developers review integration pull requests into `develop`
+
+---
+
+### Milestone 4: Evaluation
+
+- [ ] Define benchmark maze suite: reproducible generated sizes/seeds plus
+      loopy/open and unsolvable grids *(see `docs/algorithm-design.md` §7)*
+- [ ] Record environment details (device/CPU, OS, Python version, commit)
+- [ ] Run all four algorithms on every benchmark configuration via real
+      endpoints / controlled script
+- [ ] Collect actual performance results: execution time, explored nodes,
+      visited nodes, path length, found status
+- [ ] Store raw results in a reproducible file (location agreed by team)
+- [ ] Compare algorithms and identify trends (e.g., A\* vs Dijkstra expansions)
+- [ ] Analyze observed behaviour against theoretical time/space complexity
+- [ ] Update docs/report with measured results only; clearly separate
+      theoretical complexity, measured data, and mock fixtures
+
+> Mock fixture values in `frontend/src/services/mockData.ts` are illustrative
+> and must never be used as experimental results.
+
+---
+
+### Milestone 5: Final Submission
+
+- [ ] Complete academic report
+- [ ] Final testing of the complete application (backend, frontend, live
+      integration, key flows)
+- [ ] Capture screenshots of Home, Solver, and Comparison pages (with real
+      results)
+- [ ] Prepare presentation slides
+- [ ] Prepare and rehearse the five-minute demonstration
+- [ ] Final code cleanup, documentation check, and contract consistency check
+- [ ] Merge final work into `develop` (and tag/release as agreed)
+- [ ] Submit source code and required deliverables
+
+---
+
+## Task Dependencies and Critical Path
+
+```text
+Mahi: BFS/DFS/Dijkstra/A* implementations + tests        [BLOCKER B1]
+        │
+        ├──► solve endpoint returns real results (no 501)
+        │        ├──► Meaza: live solver verification + wall editing + browser test
+        │        └──► real algorithm outputs for evaluation
+        │
+        └──► performance_service.compare_algorithms (mean over runs)  [BLOCKER B2]
+                 ├──► compare endpoint returns real results (no 501)
+                 ├──► Meaza: live comparison page verification
+                 └──► Milestone 4 actual results
+                          └──► comparison analysis / report / slides / demo (Milestones 4–5)
+
+Shared: review architecture + API contract [B3] ──► changes (if any) coordinated per contract checklist
+Meaza: UI + mock mode work is independent; integration items wait on B1/B2
+```
+
+| Dependency | Blocks | Owner |
+| --- | --- | --- |
+| Four algorithm implementations + tests | Real solve results; real compare service; live solver visualization; live comparison page; all experimental results | Mahi |
+| Real solve endpoint | Live-mode solver verification and wall-edit end-to-end test | Meaza (verify) |
+| Real compare service | Live comparison page; actual performance evaluation | Mahi → Meaza → Shared |
+| Joint review of contract/architecture | Any contract changes; avoid rework in integration | Shared |
+| Actual results + complete integration | Report, slides, screenshots, demo | Shared |
+| Final integration testing | Source submission | Shared |
+
+---
+
+## Blockers and Outstanding Issues
+
+| ID | Blocker / issue | Owner | Impact | Next step |
+| --- | --- | --- | --- | --- |
+| **B1** | BFS, DFS, Dijkstra, A\* are stubs; `POST /algorithms/solve` returns `501` | Mahi | Live solver page cannot show real results; evaluation cannot begin; frontend live integration blocked | Implement algorithms from scratch per `docs/algorithm-design.md`; add tests; notify Meaza when real results return |
+| **B2** | `POST /performance/compare` returns `501` (service not implemented) | Mahi | Comparison page live data and benchmark collection blocked | Implement `performance_service.compare_algorithms` after B1 with real timing only |
+| **B3** | Architecture and API contract have not yet been formally reviewed/accepted by both developers | Shared | Potential contract rework if either developer disagrees; keep changes documented | Schedule a short joint review; record any agreed changes in `docs/api-contract.md` and notify |
+| **B4** | Browser-level integration test not yet performed (only service-level live verification + backend/Vite startup checks) | Shared | Live UI behaviours (badge, error display, wall editing) not yet observed in a real browser | After B1: run both servers with `VITE_USE_MOCK_API=false`, exercise Solver/Comparison pages in browser |
+| **B5** | Wall editing is intentionally disabled in mock mode and not yet verified against a live solve endpoint | Meaza / Mahi | Click-to-toggle UX unproven end to end | Once B1 is resolved, verify cell toggling + solve + reset in live mode; adjust tests |
+| **B6** | Environment is verified on Python 3.14.4 and Node 26.14.0; README targets Python 3.11+ | Shared | Different tool versions on another machine could behave differently | If another machine is used for demo/evaluation, run both test suites there and record the versions |
+
+**No known failing tests at this time.** Backend: 61 passed. Frontend: 26
+passed, typecheck and build pass.
+
+### Environment & tooling notes (non-blocking)
+
+- Backend installs and tests also emit one Starlette deprecation warning about
+  using `httpx` with `Starlette TestClient` (suggests `httpx2`). It does not
+  affect test results; revisit if the dependency changes.
+- `npm install` and `pip install` were slow on the initialization network;
+  dependencies are pinned in `requirements.txt` and `package-lock.json` to
+  keep installs reproducible.
+- The backend's generated mazes are perfect mazes (unique simple path), so
+  path-length differences for DFS require loopy/open benchmark grids; see
+  `docs/algorithm-design.md` §7.
+
+---
+
+## Verified Baseline (2026-12-31, initialization)
+
+| Check | Command / method | Result |
+| --- | --- | --- |
+| Backend tests | `cd backend && .venv/bin/python -m pytest` | **61 passed**, 1 deprecation warning |
+| Backend startup | `.venv/bin/python -m uvicorn app.main:app --port 8000` | Started; `GET /api/v1/health` → `{"status":"ok","service":"Maze Solver API","version":"0.1.0"}` |
+| Swagger / OpenAPI | `curl /docs`, `/openapi.json` | HTTP 200; six contract routes registered |
+| Live maze generate/validate | `curl POST /api/v1/maze/generate` + `/validate` | Working (perfect maze stats valid) |
+| Solve / compare live | `curl POST .../solve`, `.../compare` | HTTP `501` with documented error envelope; `422` on invalid input |
+| CORS preflight | `curl -X OPTIONS` with `Origin: http://localhost:5173` | HTTP 200; `access-control-allow-origin` returned |
+| Frontend typecheck | `cd frontend && npm run typecheck` | Passed |
+| Frontend tests | `cd frontend && npm test` | **26 passed** in 5 files |
+| Frontend build | `cd frontend && npm run build` | Passed; Tailwind utilities present in built CSS |
+| Frontend dev server | `npm run dev` + `curl /` | HTTP 200; app HTML served |
+| Live API client | Temporary Vitest live test (deleted after run) with `VITE_USE_MOCK_API=false` against Uvicorn | Health, catalog, generate, validate succeeded; 501 and 422 envelopes mapped to `ApiError` |
+| Mock mode | Frontend tests + service tests | Works without backend |
+
+---
+
+## Change Log
+
+> Add newest entries at the top. Keep entries short, factual, and owned.
+
+### 2026-12-31 — Milestone 1: Initialization (Shared foundation)
+
+- **[Shared]** Inspected empty repository (no commits, only `origin` remote);
+  created monorepo structure, root `.gitignore`, `README.md`, `PROGRESS.md`,
+  and Git branches `develop`, `feature/backend`, `feature/frontend`.
+- **[Mahi / Backend foundation]** Created FastAPI app, config, error envelope,
+  CORS, versioned router; Pydantic models for common/maze/algorithm; route
+  modules for health, maze, algorithms, performance; maze generation and
+  validation services; algorithm module stubs with interfaces/docstrings/
+  complexity notes; 61 passing tests; backend README and `.env.example`.
+- **[Meaza / Frontend foundation]** Created React + Vite + TypeScript app with
+  Tailwind CSS 4 (`@tailwindcss/vite`), React Router layout, Home/Solver/
+  Comparison pages, MazeGrid + legend, AlgorithmSelector, ComparisonTable,
+  PerformanceChart, mock adapter + static labelled fixtures, centralized
+  Axios API service with typed errors, hooks, 26 passing tests, frontend README
+  and `.env.example`.
+- **[Shared / Contract & docs]** Wrote `docs/api-contract.md` (six endpoints,
+  schemas, error envelope, metric definitions, current status), 
+  `docs/architecture.md`, and `docs/algorithm-design.md`; verified independent
+  startup, health endpoint, Swagger UI, Tailwind build, CORS preflight, mock
+  mode, and live API client error mapping.
+- **Not done (honestly recorded):** pathfinding algorithms, solve/compare
+  real results, joint contract review, browser-level integration, actual
+  experimental results, report, slides, demo.
+
+---
+
+## Working Rules (keep this file trustworthy)
+
+1. Mark a task `[x]` only when it is implemented **and verified**. If it is
+   partially done, keep `[ ]` and explain the status in the note.
+2. Update this file after meaningful changes; keep it the single source of
+   truth rather than duplicating status in chat or other docs.
+3. Do not overwrite or revert the other developer's progress. Add notes under
+   your own ownership or in the shared section.
+4. If you hit a blocker, add or update an entry in **Blockers and Outstanding
+   Issues** with owner, impact, and next step; reflect dependent tasks in
+   **Task Dependencies**.
+5. Contract changes require updating `docs/api-contract.md` first, then
+   notifying the other developer before dependent code changes.
+6. Never record mock fixture values or invented numbers as experimental
+   results. Measured results are collected only in Milestone 4 from real runs.
+7. Link notable verification commands/results in the **Verified Baseline**
+   section when they change (update date and counts).

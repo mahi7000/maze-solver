@@ -1,0 +1,9 @@
+# Runtime dependencies
+fastapi==0.170.9
+uvicorn[standard]==0.58.0
+pydantic==2.14.4
+pydantic-settings==2.16.4
+
+# Test dependencies
+pytest==9.2.0
+httpx==0.29.0
