@@ -1,10 +1,11 @@
-import type { SolveResponse } from '../../types/api';
+import type { AlgorithmName, SolveResponse } from '../../types/api';
 import { getAlgorithmOption } from '../../utils/algorithms';
 import { formatMs, formatNumber } from '../../utils/format';
 
 interface ComparisonTableProps {
   results: SolveResponse[];
   runs: number;
+  fastestAlgorithm?: AlgorithmName | null;
   /** Show the mock-data disclosure badge and footnote. */
   isMock: boolean;
 }
@@ -13,6 +14,7 @@ interface ComparisonTableProps {
 export function ComparisonTable({
   results,
   runs,
+  fastestAlgorithm = null,
   isMock,
 }: ComparisonTableProps) {
   return (
@@ -64,15 +66,22 @@ export function ComparisonTable({
           <tbody className="divide-y divide-slate-100">
             {results.map((result) => {
               const option = getAlgorithmOption(result.algorithm);
+              const isFastest =
+                !isMock && fastestAlgorithm === result.algorithm;
               return (
                 <tr key={result.algorithm}>
                   <th scope="row" className="px-5 py-3.5 font-medium text-slate-800">
-                    <span className="flex items-center gap-2">
+                    <span className="flex flex-wrap items-center gap-2">
                       <span
                         className={`h-2.5 w-2.5 rounded-full ${option.barClass}`}
                         aria-hidden="true"
                       />
-                      {option.label}
+                      <span>{option.label}</span>
+                      {isFastest ? (
+                        <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
+                          Fastest
+                        </span>
+                      ) : null}
                     </span>
                     <span className="mt-0.5 block text-xs font-normal text-slate-400">
                       {option.name}

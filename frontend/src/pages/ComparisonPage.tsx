@@ -107,6 +107,7 @@ export function ComparisonPage() {
           <ComparisonTable
             results={response.results}
             runs={response.runs}
+            fastestAlgorithm={response.fastest_algorithm}
             isMock={isMockMode}
           />
 
