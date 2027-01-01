@@ -96,8 +96,8 @@ returns static fixtures only; no pathfinding code exists in `frontend/src`.
 | 1 | Review architecture and API contract | **Drafted, joint review pending** | `docs/architecture.md`, `docs/api-contract.md`, `docs/algorithm-design.md` exist; both developers still need to review/approve (`[ ]` below) |
 | 2 | Integrate frontend and backend | **Backend ready; frontend live/browser integration pending** | CORS, env base URL, mock switch, live error mapping, and live API client calls to all six endpoints verified; Meaza still needs to verify Solver/Comparison pages in live mode in a browser |
 | 3 | Test the complete application | **Not started** | Backend (108 tests) and frontend (26 tests) suites pass independently; full browser E2E pending frontend live integration |
-| 4 | Collect actual experimental results | **Not started (ready to start)** | Backend algorithms + real comparison service are implemented and tested; mock values are **not** results |
-| 5 | Compare algorithm performance | **Not started** | Depends on actual results |
+| 4 | Collect actual experimental results | **Done** | Reproducible script `results/run_benchmarks.py` ran all 4 algorithms (`runs=10`) across 8 cases; raw outputs in `results/benchmark_results.{json,csv}` |
+| 5 | Compare algorithm performance | **Done** | Documented in `results/evaluation_summary.md` with measured tables, trends, and complexity comparison (separate from mock data) |
 | 6 | Prepare academic report | **Not started** | Depends on evaluation results, screenshots, and final integration |
 | 7 | Prepare presentation slides | **Not started** | Depends on report/results |
 | 8 | Prepare five-minute demonstration | **Not started** | Depends on working integrated app + slides |
@@ -301,18 +301,25 @@ contract and no fabricated results.
 
 ### Milestone 4: Evaluation
 
-- [ ] Define benchmark maze suite: reproducible generated sizes/seeds plus
-      loopy/open and unsolvable grids *(see `docs/algorithm-design.md` §7)*
-- [ ] Record environment details (device/CPU, OS, Python version, commit)
-- [ ] Run all four algorithms on every benchmark configuration via real
-      endpoints / controlled script
-- [ ] Collect actual performance results: execution time, explored nodes,
+- [x] Define benchmark maze suite: reproducible generated sizes/seeds plus
+      loopy/open and unsolvable grids *(implemented in `results/run_benchmarks.py`:
+      perfect 11/21/31/51 with `seed=42`, loopy 21×21, open 21×21 with barriers,
+      narrow 15×15 corridor, unsolvable 11×11)*
+- [x] Record environment details (device/CPU, OS, Python version, commit)
+      *(saved in `results/benchmark_results.json` and `results/evaluation_summary.md`)*
+- [x] Run all four algorithms on every benchmark configuration via real
+      endpoints / controlled script *(executed through `performance_service.compare_algorithms`, `runs=10`)*
+- [x] Collect actual performance results: execution time, explored nodes,
       visited nodes, path length, found status
-- [ ] Store raw results in a reproducible file (location agreed by team)
-- [ ] Compare algorithms and identify trends (e.g., A\* vs Dijkstra expansions)
-- [ ] Analyze observed behaviour against theoretical time/space complexity
-- [ ] Update docs/report with measured results only; clearly separate
+- [x] Store raw results in a reproducible file *(saved in `results/benchmark_results.json` and `results/benchmark_results.csv`)*
+- [x] Compare algorithms and identify trends (e.g., A\* vs Dijkstra expansions)
+      *(A\* cut expansions by 55.7% on loopy 21×21; DFS returned 64 vs optimal 40)*
+- [x] Analyze observed behaviour against theoretical time/space complexity
+      *(documented in `results/evaluation_summary.md`)*
+- [x] Update docs/report with measured results only; clearly separate
       theoretical complexity, measured data, and mock fixtures
+      *(`results/evaluation_summary.md` written with measured values only; academic
+      report paste-in remains in Milestone 5)*
 
 > Mock fixture values in `frontend/src/services/mockData.ts` are illustrative
 > and must never be used as experimental results.
@@ -414,6 +421,12 @@ Meaza: UI + mock mode work is independent; live-mode UI/browser verification now
 ## Change Log
 
 > Add newest entries at the top. Keep entries short, factual, and owned.
+
+### 2026-12-31 — Milestone 4: Reproducible benchmark suite & real evaluation results
+
+- **[Shared / Evaluation]** Created `results/run_benchmarks.py` calling `performance_service.compare_algorithms` (`runs=10`, fresh grid copy per run, zero edits to backend code) across 8 deterministic cases (perfect 11×11, 21×21, 31×31, 51×51; loopy 21×21; open 21×21; narrow 15×15; unsolvable 11×11).
+- **[Shared / Results]** Collected real measurements into `results/benchmark_results.json` and `results/benchmark_results.csv`, and wrote empirical vs. theoretical analysis in `results/evaluation_summary.md`. Key findings: DFS produced suboptimal paths on loopy (`64` vs optimal `40`) and open (`76` vs `72`) grids; A\* reduced expansions by **55.7%** on loopy 21×21 (`135` vs `305`); Dijkstra matched BFS node counts while running ~1.3–1.5× slower due to `heapq` overhead; BFS scaled linearly from `0.0774 ms` (`11×11`, 29 explored) to `1.2400 ms` (`51×51`, 479 explored).
+- **Still open (human/external steps only):** Node upgrade to run `jsdom` suite (**B6**), manual browser check / Chrome remote debugging (**B4**, **B5**), joint doc/contract sign-off (**B3**) and PR merge, academic report paste-in + screenshots + slides + 5-min demo rehearsal (Milestone 5).
 
 ### 2026-12-31 — Milestone 2/3 prep: Frontend live-mode tests, polish & backend verification (`feature/frontend`)
 
