@@ -1,0 +1,432 @@
+{
+  "environment": {
+    "recorded_at_utc": "2026-12-31T19:07:16.243791+00:00",
+    "os": "Windows-11-10.0.26300-SP0",
+    "cpu": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+    "cpu_cores": 16,
+    "python_version": "3.12.5",
+    "node_version": "v22.12.0",
+    "git_commit": "7eb0d9a",
+    "runs_per_algorithm": 10,
+    "seed": 42,
+    "timing_method": "performance_service.compare_algorithms (time.perf_counter mean over runs, fresh grid copy per run)"
+  },
+  "cases": [
+    {
+      "case_id": "case1_perfect_11x11",
+      "description": "Small perfect maze (11x11, seed=42, unique path)",
+      "rows": 11,
+      "cols": 11,
+      "walkable_cells": 71,
+      "wall_cells": 50,
+      "start": [
+        0,
+        0
+      ],
+      "end": [
+        10,
+        10
+      ],
+      "runs": 10,
+      "fastest_algorithm": "dfs",
+      "results": [
+        {
+          "algorithm": "bfs",
+          "found": true,
+          "path_length": 28,
+          "explored_nodes": 29,
+          "visited_nodes": 29,
+          "execution_time_ms": 0.07743
+        },
+        {
+          "algorithm": "dfs",
+          "found": true,
+          "path_length": 28,
+          "explored_nodes": 29,
+          "visited_nodes": 29,
+          "execution_time_ms": 0.07568
+        },
+        {
+          "algorithm": "dijkstra",
+          "found": true,
+          "path_length": 28,
+          "explored_nodes": 29,
+          "visited_nodes": 29,
+          "execution_time_ms": 0.09628
+        },
+        {
+          "algorithm": "astar",
+          "found": true,
+          "path_length": 28,
+          "explored_nodes": 29,
+          "visited_nodes": 29,
+          "execution_time_ms": 0.12457
+        }
+      ]
+    },
+    {
+      "case_id": "perfect_21x21",
+      "description": "Medium perfect maze (21x21, seed=42, unique path)",
+      "rows": 21,
+      "cols": 21,
+      "walkable_cells": 241,
+      "wall_cells": 200,
+      "start": [
+        0,
+        0
+      ],
+      "end": [
+        20,
+        20
+      ],
+      "runs": 10,
+      "fastest_algorithm": "dfs",
+      "results": [
+        {
+          "algorithm": "bfs",
+          "found": true,
+          "path_length": 64,
+          "explored_nodes": 72,
+          "visited_nodes": 73,
+          "execution_time_ms": 0.21481
+        },
+        {
+          "algorithm": "dfs",
+          "found": true,
+          "path_length": 64,
+          "explored_nodes": 71,
+          "visited_nodes": 72,
+          "execution_time_ms": 0.19647
+        },
+        {
+          "algorithm": "dijkstra",
+          "found": true,
+          "path_length": 64,
+          "explored_nodes": 72,
+          "visited_nodes": 73,
+          "execution_time_ms": 0.27278
+        },
+        {
+          "algorithm": "astar",
+          "found": true,
+          "path_length": 64,
+          "explored_nodes": 67,
+          "visited_nodes": 69,
+          "execution_time_ms": 0.25378
+        }
+      ]
+    },
+    {
+      "case_id": "perfect_31x31",
+      "description": "Medium-large perfect maze (31x31, seed=42, unique path)",
+      "rows": 31,
+      "cols": 31,
+      "walkable_cells": 511,
+      "wall_cells": 450,
+      "start": [
+        0,
+        0
+      ],
+      "end": [
+        30,
+        30
+      ],
+      "runs": 10,
+      "fastest_algorithm": "bfs",
+      "results": [
+        {
+          "algorithm": "bfs",
+          "found": true,
+          "path_length": 92,
+          "explored_nodes": 108,
+          "visited_nodes": 109,
+          "execution_time_ms": 0.25933
+        },
+        {
+          "algorithm": "dfs",
+          "found": true,
+          "path_length": 92,
+          "explored_nodes": 103,
+          "visited_nodes": 104,
+          "execution_time_ms": 0.27507
+        },
+        {
+          "algorithm": "dijkstra",
+          "found": true,
+          "path_length": 92,
+          "explored_nodes": 108,
+          "visited_nodes": 109,
+          "execution_time_ms": 0.38417
+        },
+        {
+          "algorithm": "astar",
+          "found": true,
+          "path_length": 92,
+          "explored_nodes": 103,
+          "visited_nodes": 104,
+          "execution_time_ms": 0.40236
+        }
+      ]
+    },
+    {
+      "case_id": "case2_perfect_51x51",
+      "description": "Large perfect maze (51x51, seed=42, unique path)",
+      "rows": 51,
+      "cols": 51,
+      "walkable_cells": 1351,
+      "wall_cells": 1250,
+      "start": [
+        0,
+        0
+      ],
+      "end": [
+        50,
+        50
+      ],
+      "runs": 10,
+      "fastest_algorithm": "dfs",
+      "results": [
+        {
+          "algorithm": "bfs",
+          "found": true,
+          "path_length": 368,
+          "explored_nodes": 479,
+          "visited_nodes": 479,
+          "execution_time_ms": 1.24
+        },
+        {
+          "algorithm": "dfs",
+          "found": true,
+          "path_length": 368,
+          "explored_nodes": 439,
+          "visited_nodes": 445,
+          "execution_time_ms": 1.20662
+        },
+        {
+          "algorithm": "dijkstra",
+          "found": true,
+          "path_length": 368,
+          "explored_nodes": 479,
+          "visited_nodes": 479,
+          "execution_time_ms": 1.83963
+        },
+        {
+          "algorithm": "astar",
+          "found": true,
+          "path_length": 368,
+          "explored_nodes": 459,
+          "visited_nodes": 461,
+          "execution_time_ms": 1.82672
+        }
+      ]
+    },
+    {
+      "case_id": "case3_loopy_21x21",
+      "description": "Loopy maze with multiple routes (21x21, seed=42, 35% interior walls opened)",
+      "rows": 21,
+      "cols": 21,
+      "walkable_cells": 308,
+      "wall_cells": 133,
+      "start": [
+        0,
+        0
+      ],
+      "end": [
+        20,
+        20
+      ],
+      "runs": 10,
+      "fastest_algorithm": "dfs",
+      "results": [
+        {
+          "algorithm": "bfs",
+          "found": true,
+          "path_length": 40,
+          "explored_nodes": 305,
+          "visited_nodes": 306,
+          "execution_time_ms": 0.75133
+        },
+        {
+          "algorithm": "dfs",
+          "found": true,
+          "path_length": 64,
+          "explored_nodes": 65,
+          "visited_nodes": 87,
+          "execution_time_ms": 0.20172
+        },
+        {
+          "algorithm": "dijkstra",
+          "found": true,
+          "path_length": 40,
+          "explored_nodes": 305,
+          "visited_nodes": 306,
+          "execution_time_ms": 1.14806
+        },
+        {
+          "algorithm": "astar",
+          "found": true,
+          "path_length": 40,
+          "explored_nodes": 135,
+          "visited_nodes": 154,
+          "execution_time_ms": 0.62564
+        }
+      ]
+    },
+    {
+      "case_id": "open_21x21",
+      "description": "Open grid with two interior barriers (21x21, tests heuristic guidance)",
+      "rows": 21,
+      "cols": 21,
+      "walkable_cells": 405,
+      "wall_cells": 36,
+      "start": [
+        0,
+        0
+      ],
+      "end": [
+        20,
+        20
+      ],
+      "runs": 10,
+      "fastest_algorithm": "dfs",
+      "results": [
+        {
+          "algorithm": "bfs",
+          "found": true,
+          "path_length": 72,
+          "explored_nodes": 405,
+          "visited_nodes": 405,
+          "execution_time_ms": 1.09986
+        },
+        {
+          "algorithm": "dfs",
+          "found": true,
+          "path_length": 76,
+          "explored_nodes": 77,
+          "visited_nodes": 149,
+          "execution_time_ms": 0.25081
+        },
+        {
+          "algorithm": "dijkstra",
+          "found": true,
+          "path_length": 72,
+          "explored_nodes": 405,
+          "visited_nodes": 405,
+          "execution_time_ms": 1.66455
+        },
+        {
+          "algorithm": "astar",
+          "found": true,
+          "path_length": 72,
+          "explored_nodes": 379,
+          "visited_nodes": 392,
+          "execution_time_ms": 1.82423
+        }
+      ]
+    },
+    {
+      "case_id": "case4_narrow_15x15",
+      "description": "Narrow winding corridor maze (15x15, constrained passages)",
+      "rows": 15,
+      "cols": 15,
+      "walkable_cells": 127,
+      "wall_cells": 98,
+      "start": [
+        0,
+        0
+      ],
+      "end": [
+        14,
+        14
+      ],
+      "runs": 10,
+      "fastest_algorithm": "dfs",
+      "results": [
+        {
+          "algorithm": "bfs",
+          "found": true,
+          "path_length": 112,
+          "explored_nodes": 113,
+          "visited_nodes": 113,
+          "execution_time_ms": 0.27885
+        },
+        {
+          "algorithm": "dfs",
+          "found": true,
+          "path_length": 112,
+          "explored_nodes": 113,
+          "visited_nodes": 113,
+          "execution_time_ms": 0.27866
+        },
+        {
+          "algorithm": "dijkstra",
+          "found": true,
+          "path_length": 112,
+          "explored_nodes": 113,
+          "visited_nodes": 113,
+          "execution_time_ms": 0.36082
+        },
+        {
+          "algorithm": "astar",
+          "found": true,
+          "path_length": 112,
+          "explored_nodes": 113,
+          "visited_nodes": 113,
+          "execution_time_ms": 0.41448
+        }
+      ]
+    },
+    {
+      "case_id": "case5_unsolvable_11x11",
+      "description": "Unsolvable maze (11x11, seed=42, destination walled off)",
+      "rows": 11,
+      "cols": 11,
+      "walkable_cells": 69,
+      "wall_cells": 52,
+      "start": [
+        0,
+        0
+      ],
+      "end": [
+        10,
+        10
+      ],
+      "runs": 10,
+      "fastest_algorithm": "dfs",
+      "results": [
+        {
+          "algorithm": "bfs",
+          "found": false,
+          "path_length": 0,
+          "explored_nodes": 27,
+          "visited_nodes": 27,
+          "execution_time_ms": 0.0973
+        },
+        {
+          "algorithm": "dfs",
+          "found": false,
+          "path_length": 0,
+          "explored_nodes": 27,
+          "visited_nodes": 27,
+          "execution_time_ms": 0.0685
+        },
+        {
+          "algorithm": "dijkstra",
+          "found": false,
+          "path_length": 0,
+          "explored_nodes": 27,
+          "visited_nodes": 27,
+          "execution_time_ms": 0.09121
+        },
+        {
+          "algorithm": "astar",
+          "found": false,
+          "path_length": 0,
+          "explored_nodes": 27,
+          "visited_nodes": 27,
+          "execution_time_ms": 0.09449
+        }
+      ]
+    }
+  ]
+}
